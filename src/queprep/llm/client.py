@@ -58,11 +58,30 @@ class OllamaClient:
             logger.error("Ollama request failed: %s", e)
             raise
 
+    def _extract_json_segment(self, text: str) -> str:
+        # Try to extract the first top-level JSON object or array from the text.
+        start = None
+        stack: list[str] = []
+        for i, char in enumerate(text):
+            if char in "[{":
+                if start is None:
+                    start = i
+                stack.append(char)
+            elif char in "]}":
+                if not stack:
+                    continue
+                opener = stack.pop()
+                if (opener == "[" and char != "]") or (opener == "{" and char != "}"):
+                    continue
+                if not stack and start is not None:
+                    return text[start : i + 1].strip()
+        return text.strip()
+
     def parse_json_response(self, raw: str) -> Optional[Any]:
         if not raw:
             return None
         text = raw.strip()
-        # Strip markdown code fences (```json ... ``` or ``` ... ```)
+        # Strip markdown code fences (```json ... ``` or ``` ... ```)  
         fence_match = re.match(r"^```(?:json)?\s*\n?(.*?)\n?```\s*$", text, re.DOTALL)
         if fence_match:
             text = fence_match.group(1).strip()
@@ -74,6 +93,8 @@ class OllamaClient:
             last_fence = text.rfind("```")
             if last_fence != -1:
                 text = text[:last_fence].strip()
+        # Extract JSON from text if there is prose before/after it.
+        text = self._extract_json_segment(text)
         try:
             return json5.loads(text)
         except Exception as e:

@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="QUEPREP_", env_file=".env", extra="ignore")
 
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "llama3"
+    ollama_model: str = "qwen2.5:3b"
     embedding_model: str = "all-mpnet-base-v2"
     use_gpu: bool = False
 
