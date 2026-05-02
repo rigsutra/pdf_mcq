@@ -14,6 +14,16 @@ class JobStatus(str, Enum):
     GENERATING_MCQS = "generating_mcqs"
     DONE = "done"
     FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+ACTIVE_STATUSES = {
+    JobStatus.EXTRACTING,
+    JobStatus.EMBEDDING,
+    JobStatus.EXTRACTING_CONCEPTS,
+    JobStatus.MERGING_CONCEPTS,
+    JobStatus.GENERATING_MCQS,
+}
 
 
 class Job(BaseModel):
@@ -24,6 +34,8 @@ class Job(BaseModel):
     updated_at: datetime = Field(default_factory=datetime.utcnow)
     error: Optional[str] = None
     progress: Optional[str] = None
+    progress_pct: float = 0.0
+    cancelled: bool = False
     chunk_count: int = 0
     concept_count: int = 0
     mcq_count: int = 0

@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PDF QuePRep</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232636;
+    --border: #2e3148;
+    --accent: #6c63ff;
+    --accent-dim: #4e47cc;
+    --accent-glow: rgba(108,99,255,.18);
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --blue: #38bdf8;
+    --text: #e2e8f0;
+    --muted: #7c85a2;
+    --radius: 10px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; min-height: 100vh; }
+
+  /* ── Layout ── */
+  .shell { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 280px; min-width: 280px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  /* ── Sidebar header ── */
+  .sidebar-header { padding: 20px 18px 14px; border-bottom: 1px solid var(--border); }
+  .logo { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -.3px; }
+  .logo span { color: var(--accent); }
+  .health-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .health-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .health-dot.ok { background: var(--green); }
+  .health-dot.warn { background: var(--yellow); }
+
+  /* ── Upload zone ── */
+  .upload-section { padding: 14px 14px 10px; border-bottom: 1px solid var(--border); }
+  .drop-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 18px 12px; text-align: center; cursor: pointer; transition: border-color .2s, background .2s; color: var(--muted); font-size: 12px; }
+  .drop-zone:hover, .drop-zone.drag { border-color: var(--accent); background: var(--accent-glow); color: var(--text); }
+  .drop-zone .icon { font-size: 26px; display: block; margin-bottom: 6px; }
+  .drop-zone input[type=file] { display: none; }
+  .upload-btn { margin-top: 8px; width: 100%; padding: 8px; background: var(--accent); color: #fff; border: none; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .2s; }
+  .upload-btn:hover:not(:disabled) { background: var(--accent-dim); }
+  .upload-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .upload-progress { margin-top: 8px; font-size: 11px; color: var(--muted); text-align: center; min-height: 14px; }
+
+  /* ── Jobs list ── */
+  .jobs-header { padding: 12px 14px 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .refresh-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 4px; transition: color .2s; }
+  .refresh-btn:hover { color: var(--text); }
+  .jobs-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+  .job-card { padding: 10px 10px 8px; border-radius: var(--radius); cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; transition: background .15s, border-color .15s; }
+  .job-card:hover { background: var(--surface2); }
+  .job-card.active { background: var(--accent-glow); border-color: var(--accent); }
+  .job-name { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+
+  /* ── Mini progress bar in job card ── */
+  .mini-bar-wrap { margin-top: 5px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width .4s ease; }
+  .mini-bar-fill.done     { background: var(--green); }
+  .mini-bar-fill.failed   { background: var(--red); }
+  .mini-bar-fill.cancelled{ background: var(--muted); }
+
+  /* ── Badges ── */
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 20px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .badge.pending     { background: #2a2a40; color: var(--muted); }
+  .badge.extracting,
+  .badge.embedding,
+  .badge.extracting_concepts,
+  .badge.merging_concepts,
+  .badge.generating_mcqs { background: rgba(251,191,36,.12); color: var(--yellow); }
+  .badge.done        { background: rgba(34,197,94,.12);  color: var(--green); }
+  .badge.failed      { background: rgba(239,68,68,.12);  color: var(--red); }
+  .badge.cancelled   { background: rgba(148,163,184,.1); color: var(--muted); }
+  .job-progress-text { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .empty-state { text-align: center; padding: 32px 16px; color: var(--muted); font-size: 12px; }
+
+  /* ── Main content ── */
+  .main-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); gap: 10px; }
+  .main-placeholder .big-icon { font-size: 56px; opacity: .3; }
+  .main-placeholder p { font-size: 13px; }
+
+  /* ── Job detail header ── */
+  .detail-header { padding: 22px 28px 18px; border-bottom: 1px solid var(--border); }
+  .detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .detail-filename { font-size: 20px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-cancel  { padding: 6px 14px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3); color: var(--red); border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .btn-cancel:hover  { background: rgba(239,68,68,.22); }
+  .btn-restart { padding: 6px 14px; background: var(--accent-glow); border: 1px solid var(--accent); color: var(--accent); border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .btn-restart:hover { background: rgba(108,99,255,.28); }
+
+  /* ── Stats row ── */
+  .detail-stats { display: flex; gap: 18px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .stat-chip { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+  .stat-chip strong { color: var(--text); font-weight: 600; }
+
+  /* ── Pipeline progress bar ── */
+  .pipeline-progress { margin-top: 14px; }
+  .progress-track { position: relative; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .5s ease; background: linear-gradient(90deg, var(--accent), #a78bfa); }
+  .progress-fill.done     { background: var(--green); }
+  .progress-fill.failed   { background: var(--red); }
+  .progress-fill.cancelled{ background: var(--muted); }
+
+  /* Stage milestones */
+  .stage-milestones { position: relative; height: 22px; margin-top: 2px; }
+  .stage-dot { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .stage-dot-pip { width: 6px; height: 6px; border-radius: 50%; background: var(--border); border: 1px solid var(--border); transition: background .3s; }
+  .stage-dot-pip.reached { background: var(--accent); border-color: var(--accent); }
+  .stage-dot-pip.done    { background: var(--green); border-color: var(--green); }
+  .stage-label-sm { font-size: 9px; color: var(--muted); white-space: nowrap; margin-top: 2px; }
+  .stage-label-sm.reached { color: var(--text); }
+
+  .progress-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .progress-detail-text { font-size: 11px; color: var(--yellow); min-height: 14px; }
+  .progress-pct-text { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); padding: 0 28px; }
+  .tab { padding: 10px 16px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s, border-color .15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Tab content ── */
+  .tab-content { flex: 1; padding: 20px 28px; overflow-y: auto; }
+
+  /* ── Concept cards ── */
+  .concept-grid { display: flex; flex-direction: column; gap: 12px; }
+  .concept-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .concept-card-header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; user-select: none; }
+  .concept-card-header:hover { background: var(--surface2); }
+  .concept-name { font-weight: 600; font-size: 14px; flex: 1; }
+  .importance-badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; }
+  .importance-badge.high   { background: rgba(239,68,68,.15);  color: var(--red); }
+  .importance-badge.medium { background: rgba(251,191,36,.12); color: var(--yellow); }
+  .importance-badge.low    { background: rgba(148,163,184,.1); color: var(--muted); }
+  .chevron { color: var(--muted); font-size: 12px; transition: transform .2s; }
+  .chevron.open { transform: rotate(90deg); }
+  .concept-body { padding: 0 14px 14px; border-top: 1px solid var(--border); }
+  .concept-body.hidden { display: none; }
+  .concept-definition { margin-top: 10px; line-height: 1.6; color: var(--text); }
+  .notes-label { margin-top: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .concept-notes { margin-top: 6px; line-height: 1.7; color: var(--muted); font-size: 13px; white-space: pre-wrap; }
+
+  /* ── MCQ cards ── */
+  .mcq-toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .mcq-toolbar select, .mcq-toolbar input[type=text] { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 7px; font-size: 12px; }
+  .mcq-toolbar label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .export-btn { margin-left: auto; padding: 6px 14px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 7px; font-size: 12px; cursor: pointer; transition: border-color .15s; }
+  .export-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .mcq-grid { display: flex; flex-direction: column; gap: 14px; }
+  .mcq-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .mcq-card.validated { border-left: 3px solid var(--green); }
+  .mcq-card.invalid   { border-left: 3px solid var(--yellow); }
+  .mcq-header { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+  .mcq-q { font-weight: 600; font-size: 14px; line-height: 1.5; flex: 1; }
+  .diff-badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; white-space: nowrap; }
+  .diff-badge.easy   { background: rgba(34,197,94,.12);  color: var(--green); }
+  .diff-badge.medium { background: rgba(251,191,36,.12); color: var(--yellow); }
+  .diff-badge.hard   { background: rgba(239,68,68,.12);  color: var(--red); }
+  .mcq-options { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .mcq-option { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border); font-size: 13px; line-height: 1.4; }
+  .mcq-option.correct { background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.3); }
+  .option-label { font-weight: 700; min-width: 18px; color: var(--muted); }
+  .mcq-option.correct .option-label { color: var(--green); }
+  .mcq-explanation { font-size: 12px; color: var(--muted); line-height: 1.6; padding: 8px 10px; background: var(--surface2); border-radius: 7px; }
+  .mcq-validation-note { margin-top: 6px; font-size: 11px; color: var(--yellow); }
+  .no-data { color: var(--muted); text-align: center; padding: 40px; font-size: 13px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ── Spinner ── */
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Toast ── */
+  #toast { position: fixed; bottom: 24px; right: 24px; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 9999; }
+  #toast.show { opacity: 1; }
+  #toast.success { background: rgba(34,197,94,.9);  color: #fff; }
+  #toast.error   { background: rgba(239,68,68,.9);  color: #fff; }
+  #toast.info    { background: rgba(108,99,255,.9); color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">PDF <span>QuePRep</span></div>
+      <div class="health-badge">
+        <span class="health-dot" id="ollamaDot"></span>
+        <span id="ollamaLabel">Checking…</span>
+      </div>
+    </div>
+
+    <div class="upload-section">
+      <div class="drop-zone" id="dropZone">
+        <span class="icon">📄</span>
+        <span>Drop a PDF here or click to browse</span>
+        <input type="file" id="fileInput" accept="application/pdf" />
+      </div>
+      <button class="upload-btn" id="uploadBtn" disabled>Upload PDF</button>
+      <div class="upload-progress" id="uploadProgress"></div>
+    </div>
+
+    <div class="jobs-header">
+      Jobs
+      <button class="refresh-btn" id="refreshBtn" title="Refresh">↺</button>
+    </div>
+    <div class="jobs-list" id="jobsList"></div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main" id="mainPanel">
+    <div class="main-placeholder">
+      <span class="big-icon">🎓</span>
+      <p>Upload a PDF or select a job to get started</p>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────
+// Constants
+// ─────────────────────────────────────────────
+const API = '';
+
+// Stage milestones: [label, pct at start of stage]
+const STAGES = [
+  { label: 'Extract',   pct:  0  },
+  { label: 'Embed',     pct:  8  },
+  { label: 'Concepts',  pct: 20  },
+  { label: 'Merge',     pct: 53  },
+  { label: 'MCQs',      pct: 64  },
+  { label: 'Done',      pct: 100 },
+];
+
+const ACTIVE_STATUSES = new Set([
+  'extracting','embedding','extracting_concepts','merging_concepts','generating_mcqs'
+]);
+
+// ─────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────
+let selectedJobId = null;
+let activeTab = 'concepts';
+let pollTimer = null;
+let jobsCache = {};
+let selectedFile = null;
+let conceptsCache = {};
+let mcqsCache = {};
+let filterDifficulty = '';
+let filterValidated = false;
+
+// ─────────────────────────────────────────────
+// Utilities
+// ─────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className = '', 3200);
+}
+
+async function apiFetch(path, opts) {
+  const r = await fetch(API + path, opts);
+  if (!r.ok) {
+    let detail = r.statusText;
+    try { const j = await r.json(); detail = j.detail || detail; } catch {}
+    throw new Error(detail);
+  }
+  return r.json();
+}
+
+function statusLabel(s) {
+  return {
+    pending: 'Pending', extracting: 'Extracting', embedding: 'Embedding',
+    extracting_concepts: 'Extracting Concepts', merging_concepts: 'Merging Concepts',
+    generating_mcqs: 'Generating MCQs', done: 'Done', failed: 'Failed', cancelled: 'Cancelled',
+  }[s] || s;
+}
+
+function isActive(status) { return ACTIVE_STATUSES.has(status); }
+
+// ─────────────────────────────────────────────
+// Health check
+// ─────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const h = await apiFetch('/health');
+    const dot = document.getElementById('ollamaDot');
+    const lbl = document.getElementById('ollamaLabel');
+    if (h.ollama) { dot.className = 'health-dot ok'; lbl.textContent = 'Ollama ready'; }
+    else           { dot.className = 'health-dot warn'; lbl.textContent = 'Ollama offline'; }
+  } catch {
+    document.getElementById('ollamaDot').className = 'health-dot warn';
+    document.getElementById('ollamaLabel').textContent = 'Server error';
+  }
+}
+
+// ─────────────────────────────────────────────
+// Jobs list
+// ─────────────────────────────────────────────
+async function loadJobs() {
+  try {
+    const data = await apiFetch('/jobs');
+    const jobs = data.jobs || [];
+    jobs.forEach(j => { jobsCache[j.job_id] = j; });
+    renderJobsList(jobs);
+    const hasActive = jobs.some(j => isActive(j.status));
+    if (hasActive) scheduleJobsPoll(3000);
+    else stopPoll();
+    if (selectedJobId) {
+      const updated = jobs.find(j => j.job_id === selectedJobId);
+      if (updated) refreshDetailHeader(updated);
+    }
+  } catch (e) { console.error('loadJobs', e); }
+}
+
+function scheduleJobsPoll(ms) { stopPoll(); pollTimer = setTimeout(() => loadJobs(), ms); }
+function stopPoll() { clearTimeout(pollTimer); pollTimer = null; }
+
+function renderJobsList(jobs) {
+  const el = document.getElementById('jobsList');
+  if (!jobs.length) {
+    el.innerHTML = '<div class="empty-state">No jobs yet.<br>Upload a PDF to start.</div>';
+    return;
+  }
+  const sorted = [...jobs].sort((a,b) => (b.job_id > a.job_id ? 1 : -1));
+  el.innerHTML = sorted.map(j => {
+    const pct = j.progress_pct || 0;
+    const fillClass = j.status === 'done' ? 'done' : j.status === 'failed' ? 'failed' : j.status === 'cancelled' ? 'cancelled' : '';
+    return `
+    <div class="job-card ${j.job_id === selectedJobId ? 'active' : ''}" data-id="${j.job_id}">
+      <div class="job-name" title="${j.filename}">${j.filename}</div>
+      <div class="job-meta">
+        <span class="badge ${j.status}">${statusLabel(j.status)}</span>
+        ${j.concept_count ? `<span style="font-size:10px;color:var(--muted)">${j.concept_count} concepts</span>` : ''}
+        ${j.mcq_count     ? `<span style="font-size:10px;color:var(--muted)">${j.mcq_count} MCQs</span>` : ''}
+      </div>
+      ${isActive(j.status) || j.status === 'done' ? `
+        <div class="mini-bar-wrap">
+          <div class="mini-bar-fill ${fillClass}" style="width:${pct}%"></div>
+        </div>` : ''}
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.job-card').forEach(card =>
+    card.addEventListener('click', () => selectJob(card.dataset.id)));
+}
+
+// ─────────────────────────────────────────────
+// Select / detail
+// ─────────────────────────────────────────────
+async function selectJob(id) {
+  selectedJobId = id;
+  document.querySelectorAll('.job-card').forEach(c =>
+    c.classList.toggle('active', c.dataset.id === id));
+  const job = jobsCache[id];
+  if (job) renderDetail(job);
+}
+
+function renderDetail(job) {
+  const main = document.getElementById('mainPanel');
+  main.innerHTML = `
+    <div class="detail-header" id="detailHeader"></div>
+    <div class="tabs">
+      <div class="tab ${activeTab==='concepts'?'active':''}" data-tab="concepts">Concepts</div>
+      <div class="tab ${activeTab==='mcqs'?'active':''}" data-tab="mcqs">MCQs</div>
+    </div>
+    <div class="tab-content" id="tabContent"></div>
+  `;
+  main.querySelectorAll('.tab').forEach(t =>
+    t.addEventListener('click', () => { activeTab = t.dataset.tab; switchTab(job); }));
+  refreshDetailHeader(job);
+  switchTab(job);
+}
+
+function refreshDetailHeader(job) {
+  const header = document.getElementById('detailHeader');
+  if (!header) return;
+
+  const pct = job.progress_pct || 0;
+  const active = isActive(job.status);
+  const canRestart = ['failed','cancelled'].includes(job.status);
+  const fillClass = job.status === 'done' ? 'done' : job.status === 'failed' ? 'failed' : job.status === 'cancelled' ? 'cancelled' : '';
+
+  // Build milestone dots
+  const milestoneDots = STAGES.map(s => {
+    const reached = pct >= s.pct || job.status === 'done';
+    return `<div class="stage-dot" style="left:${s.pct}%">
+      <div class="stage-dot-pip ${job.status==='done'?'done':reached?'reached':''}"></div>
+      <div class="stage-label-sm ${reached?'reached':''}">${s.label}</div>
+    </div>`;
+  }).join('');
+
+  header.innerHTML = `
+    <div class="detail-top">
+      <div class="detail-filename" title="${escHtml(job.filename)}">${escHtml(job.filename)}</div>
+      <div class="header-actions">
+        ${active ? `<button class="btn-cancel" id="btnCancel">✕ Cancel</button>` : ''}
+        ${canRestart ? `<button class="btn-restart" id="btnRestart">↺ Restart</button>` : ''}
+      </div>
+    </div>
+    <div class="detail-stats">
+      <div class="stat-chip"><span class="badge ${job.status}">${statusLabel(job.status)}</span></div>
+      <div class="stat-chip">Chunks: <strong>${job.chunk_count}</strong></div>
+      <div class="stat-chip">Concepts: <strong>${job.concept_count}</strong></div>
+      <div class="stat-chip">MCQs: <strong>${job.mcq_count}</strong></div>
+      ${job.error ? `<div class="stat-chip" style="color:var(--red);font-size:11px">${escHtml(job.error)}</div>` : ''}
+    </div>
+    <div class="pipeline-progress">
+      <div class="progress-track">
+        <div class="progress-fill ${fillClass}" style="width:${pct}%"></div>
+      </div>
+      <div class="stage-milestones">${milestoneDots}</div>
+      <div class="progress-meta">
+        <div class="progress-detail-text">${active && job.progress ? '⟳ ' + escHtml(job.progress) : (job.status === 'done' ? '✓ Complete' : job.status === 'cancelled' ? '✗ Cancelled' : job.status === 'failed' ? '✗ Failed' : '')}</div>
+        <div class="progress-pct-text">${pct > 0 ? Math.round(pct) + '%' : ''}</div>
+      </div>
+    </div>
+  `;
+
+  const btnCancel = document.getElementById('btnCancel');
+  if (btnCancel) btnCancel.addEventListener('click', () => doCancel(job.job_id));
+
+  const btnRestart = document.getElementById('btnRestart');
+  if (btnRestart) btnRestart.addEventListener('click', () => doRestart(job.job_id));
+
+  if (job.status === 'done') switchTab(job, true);
+}
+
+function switchTab(job, onlyIfEmpty = false) {
+  const content = document.getElementById('tabContent');
+  if (!content) return;
+  document.querySelectorAll('.tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.tab === activeTab));
+  if (activeTab === 'concepts') renderConceptsTab(job, onlyIfEmpty);
+  else renderMcqsTab(job, onlyIfEmpty);
+}
+
+// ─────────────────────────────────────────────
+// Cancel / Restart
+// ─────────────────────────────────────────────
+async function doCancel(jobId) {
+  try {
+    await apiFetch(`/jobs/${jobId}/cancel`, { method: 'POST' });
+    toast('Cancellation requested — stopping at next checkpoint', 'info');
+    await loadJobs();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function doRestart(jobId) {
+  try {
+    const data = await apiFetch(`/jobs/${jobId}/restart`, { method: 'POST' });
+    toast('Job restarted', 'success');
+    await loadJobs();
+    selectJob(data.job_id);
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ─────────────────────────────────────────────
+// Concepts tab
+// ─────────────────────────────────────────────
+async function renderConceptsTab(job, onlyIfEmpty = false) {
+  const content = document.getElementById('tabContent');
+  if (!content) return;
+  if (onlyIfEmpty && content.querySelector('.concept-grid')) return;
+
+  const canLoad = ['generating_mcqs','done'].includes(job.status);
+  if (!canLoad) {
+    content.innerHTML = `<div class="no-data"><span class="spinner"></span>&nbsp; Concepts will appear after the extraction phase.</div>`;
+    return;
+  }
+  if (conceptsCache[job.job_id]) { _renderConcepts(conceptsCache[job.job_id]); return; }
+  content.innerHTML = `<div class="no-data"><span class="spinner"></span>&nbsp; Loading concepts…</div>`;
+  try {
+    const data = await apiFetch(`/jobs/${job.job_id}/concepts`);
+    conceptsCache[job.job_id] = data.concepts || [];
+    _renderConcepts(conceptsCache[job.job_id]);
+  } catch(e) {
+    content.innerHTML = `<div class="no-data" style="color:var(--red)">Failed to load: ${e.message}</div>`;
+  }
+}
+
+function _renderConcepts(concepts) {
+  const content = document.getElementById('tabContent');
+  if (!content) return;
+  if (!concepts.length) { content.innerHTML = '<div class="no-data">No concepts found.</div>'; return; }
+  content.innerHTML = `<div class="concept-grid">${concepts.map((c,i) => `
+    <div class="concept-card">
+      <div class="concept-card-header" data-idx="${i}">
+        <span class="concept-name">${escHtml(c.name)}</span>
+        <span class="importance-badge ${c.importance || 'medium'}">${c.importance || 'medium'}</span>
+        <span class="chevron" id="chev-${i}">▶</span>
+      </div>
+      <div class="concept-body hidden" id="cbody-${i}">
+        <div class="concept-definition">${escHtml(c.definition)}</div>
+        ${c.deep_notes ? `<div class="notes-label">Deep Notes</div><div class="concept-notes">${escHtml(c.deep_notes)}</div>` : ''}
+      </div>
+    </div>
+  `).join('')}</div>`;
+  content.querySelectorAll('.concept-card-header').forEach(h => {
+    h.addEventListener('click', () => {
+      const idx = h.dataset.idx;
+      document.getElementById(`cbody-${idx}`).classList.toggle('hidden');
+      document.getElementById(`chev-${idx}`).classList.toggle('open');
+    });
+  });
+}
+
+// ─────────────────────────────────────────────
+// MCQs tab
+// ─────────────────────────────────────────────
+async function renderMcqsTab(job, onlyIfEmpty = false) {
+  const content = document.getElementById('tabContent');
+  if (!content) return;
+  if (onlyIfEmpty && content.querySelector('.mcq-grid')) return;
+
+  if (job.status !== 'done') {
+    content.innerHTML = `<div class="no-data"><span class="spinner"></span>&nbsp; MCQs will appear when the job finishes.</div>`;
+    return;
+  }
+  content.innerHTML = `<div class="no-data"><span class="spinner"></span>&nbsp; Loading MCQs…</div>`;
+  try {
+    const params = new URLSearchParams();
+    if (filterDifficulty) params.set('difficulty', filterDifficulty);
+    if (filterValidated)  params.set('validated_only', 'true');
+    const data = await apiFetch(`/jobs/${job.job_id}/mcqs?${params}`);
+    mcqsCache[job.job_id] = data.mcqs || [];
+    _renderMcqs(job, mcqsCache[job.job_id]);
+  } catch(e) {
+    content.innerHTML = `<div class="no-data" style="color:var(--red)">Failed: ${e.message}</div>`;
+  }
+}
+
+function _renderMcqs(job, mcqs) {
+  const content = document.getElementById('tabContent');
+  if (!content) return;
+  content.innerHTML = `
+    <div class="mcq-toolbar">
+      <select id="filterDiff">
+        <option value="">All difficulties</option>
+        <option value="easy"   ${filterDifficulty==='easy'  ?'selected':''}>Easy</option>
+        <option value="medium" ${filterDifficulty==='medium'?'selected':''}>Medium</option>
+        <option value="hard"   ${filterDifficulty==='hard'  ?'selected':''}>Hard</option>
+      </select>
+      <label><input type="checkbox" id="filterVal" ${filterValidated?'checked':''}> Validated only</label>
+      <button class="export-btn" id="exportBtn">⬇ Export JSON</button>
+    </div>
+    <div class="mcq-grid">
+      ${mcqs.length ? mcqs.map(m => renderMcqCard(m)).join('') : '<div class="no-data">No MCQs match the filters.</div>'}
+    </div>
+  `;
+  document.getElementById('filterDiff').addEventListener('change', e => {
+    filterDifficulty = e.target.value; delete mcqsCache[job.job_id]; renderMcqsTab(job);
+  });
+  document.getElementById('filterVal').addEventListener('change', e => {
+    filterValidated = e.target.checked; delete mcqsCache[job.job_id]; renderMcqsTab(job);
+  });
+  document.getElementById('exportBtn').addEventListener('click', () => exportMcqs(job.job_id));
+}
+
+function renderMcqCard(m) {
+  const opts = (m.options || []).map(o => `
+    <div class="mcq-option ${o.is_correct ? 'correct' : ''}">
+      <span class="option-label">${escHtml(o.label)}</span>
+      <span>${escHtml(o.text)}</span>
+    </div>`).join('');
+  const validClass = m.validated ? 'validated' : (m.validation_notes ? 'invalid' : '');
+  return `
+    <div class="mcq-card ${validClass}">
+      <div class="mcq-header">
+        <div class="mcq-q">${escHtml(m.question)}</div>
+        <span class="diff-badge ${m.difficulty || 'medium'}">${m.difficulty || 'medium'}</span>
+        ${m.validated ? '<span title="Validated" style="font-size:16px">✅</span>' : ''}
+      </div>
+      <div class="mcq-options">${opts}</div>
+      ${m.explanation ? `<div class="mcq-explanation">💡 ${escHtml(m.explanation)}</div>` : ''}
+      ${m.validation_notes && !m.validated ? `<div class="mcq-validation-note">⚠ ${escHtml(m.validation_notes)}</div>` : ''}
+    </div>`;
+}
+
+async function exportMcqs(jobId) {
+  try {
+    const r = await fetch(`${API}/jobs/${jobId}/mcqs/export`);
+    if (!r.ok) throw new Error('Export failed');
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `mcqs_${jobId}.json`; a.click();
+    URL.revokeObjectURL(url);
+    toast('Export downloaded', 'success');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ─────────────────────────────────────────────
+// Upload
+// ─────────────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const uploadBtn = document.getElementById('uploadBtn');
+const uploadProgress = document.getElementById('uploadProgress');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type === 'application/pdf') setFile(f);
+  else toast('Please drop a PDF file', 'error');
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) setFile(fileInput.files[0]); });
+
+function setFile(f) {
+  selectedFile = f;
+  dropZone.querySelector('span:not(.icon)').textContent = f.name;
+  uploadBtn.disabled = false;
+  uploadProgress.textContent = '';
+}
+
+uploadBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  uploadBtn.disabled = true;
+  uploadProgress.textContent = 'Uploading…';
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  try {
+    const data = await fetch(`${API}/upload`, { method: 'POST', body: fd })
+      .then(async r => { if (!r.ok) { const j = await r.json(); throw new Error(j.detail); } return r.json(); });
+    toast(`Job started`, 'success');
+    uploadProgress.textContent = '✓ Queued';
+    selectedFile = null; fileInput.value = '';
+    dropZone.querySelector('span:not(.icon)').textContent = 'Drop a PDF here or click to browse';
+    await loadJobs();
+    selectJob(data.job_id);
+  } catch(e) {
+    uploadProgress.textContent = '✗ ' + e.message;
+    toast(e.message, 'error');
+    uploadBtn.disabled = false;
+  }
+});
+
+document.getElementById('refreshBtn').addEventListener('click', () => loadJobs());
+
+// ─────────────────────────────────────────────
+// HTML escape
+// ─────────────────────────────────────────────
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─────────────────────────────────────────────
+// Boot
+// ─────────────────────────────────────────────
+checkHealth();
+setInterval(checkHealth, 30000);
+loadJobs();
+</script>
+</body>
+</html>

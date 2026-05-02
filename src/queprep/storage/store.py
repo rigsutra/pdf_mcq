@@ -64,6 +64,9 @@ class JobStore:
         self._flush_state(job)
         return job
 
+    def cancel_job(self, job_id: str) -> Optional[Job]:
+        return self.update_job(job_id, cancelled=True)
+
     def get_job(self, job_id: str) -> Optional[Job]:
         with self._lock:
             return self._jobs.get(job_id)

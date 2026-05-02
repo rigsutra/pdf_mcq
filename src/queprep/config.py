@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,7 +17,7 @@ class Settings(BaseSettings):
     uploads_dir: Path = Path("data/uploads")
     jobs_dir: Path = Path("data/jobs")
 
-    ollama_timeout_seconds: int = 120
+    ollama_timeout_seconds: Optional[int] = None
     max_workers: int = 2
     concept_batch_size: int = 80
 

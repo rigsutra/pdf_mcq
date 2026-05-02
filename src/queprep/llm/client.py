@@ -9,10 +9,10 @@ logger = logging.getLogger(__name__)
 
 
 class OllamaClient:
-    def __init__(self, base_url: str, model: str, timeout: int = 120):
+    def __init__(self, base_url: str, model: str, timeout: Optional[int] = None):
         self.base_url = base_url.rstrip("/")
         self.model = model
-        self.timeout = timeout
+        self.timeout = timeout  # None = no timeout (safe for CPU-only machines)
 
     def generate(self, prompt: str) -> str:
         url = f"{self.base_url}/api/generate"
@@ -22,7 +22,7 @@ class OllamaClient:
             resp.raise_for_status()
             return resp.json()["response"]
         except requests.exceptions.Timeout:
-            logger.error("Ollama request timed out after %ds", self.timeout)
+            logger.error("Ollama request timed out after %ss", self.timeout)
             raise
         except requests.exceptions.RequestException as e:
             logger.error("Ollama request failed: %s", e)

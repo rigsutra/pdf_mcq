@@ -1,5 +1,5 @@
 import logging
-from typing import List
+from typing import Callable, List, Optional
 
 from tqdm import tqdm
 
@@ -16,10 +16,15 @@ def extract_concepts_from_chunks(
     chunks: List[str],
     llm_client: OllamaClient,
     settings: Settings,
+    cancel_check: Optional[Callable] = None,
+    progress_callback: Optional[Callable[[int, int], None]] = None,
 ) -> List[dict]:
     all_concepts: List[dict] = []
 
     for chunk_idx, chunk in enumerate(tqdm(chunks, desc="Extracting concepts")):
+        if cancel_check:
+            cancel_check()
+
         prompt = CONCEPT_EXTRACTION_PROMPT.format(chunk=chunk)
         parsed = None
 
@@ -37,14 +42,16 @@ def extract_concepts_from_chunks(
 
         if parsed is None:
             logger.error("Skipping chunk %d after %d failed attempts", chunk_idx, MAX_RETRIES)
-            continue
+        else:
+            concepts = parsed.get("concepts", [])
+            for c in concepts:
+                if not isinstance(c, dict):
+                    continue
+                c["source_chunk_index"] = chunk_idx
+                all_concepts.append(c)
 
-        concepts = parsed.get("concepts", [])
-        for c in concepts:
-            if not isinstance(c, dict):
-                continue
-            c["source_chunk_index"] = chunk_idx
-            all_concepts.append(c)
+        if progress_callback:
+            progress_callback(chunk_idx + 1, len(chunks))
 
     logger.info("Extracted %d raw concepts from %d chunks", len(all_concepts), len(chunks))
     return all_concepts

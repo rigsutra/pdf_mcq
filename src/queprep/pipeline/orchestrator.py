@@ -13,6 +13,10 @@ from ..pipeline.mcq_generator import generate_mcqs_for_concepts
 logger = logging.getLogger(__name__)
 
 
+class PipelineCancelledError(Exception):
+    pass
+
+
 def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None:
     llm_client = OllamaClient(
         base_url=settings.ollama_base_url,
@@ -20,60 +24,90 @@ def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None
         timeout=settings.ollama_timeout_seconds,
     )
 
+    def cancel_check():
+        job = store.get_job(job_id)
+        if job and job.cancelled:
+            raise PipelineCancelledError("Cancelled by user")
+
     try:
-        # Step 1: Extract + chunk
-        store.update_job(job_id, status=JobStatus.EXTRACTING, progress="Extracting text from PDF")
+        # ── Step 1: Extract + chunk ──────────────────────────────────────
+        cancel_check()
+        store.update_job(job_id, status=JobStatus.EXTRACTING,
+                         progress="Extracting text from PDF", progress_pct=2.0)
         text = extract_text_from_pdf(pdf_path)
         chunks = chunk_text(text, settings.chunk_size_words, settings.chunk_overlap_words)
-        store.update_job(job_id, chunk_count=len(chunks), progress=f"Extracted {len(chunks)} chunks")
+        store.update_job(job_id, chunk_count=len(chunks),
+                         progress=f"Extracted {len(chunks)} chunks", progress_pct=8.0)
         store.save_chunks(job_id, chunks)
 
-        # Step 2: Embed
-        store.update_job(job_id, status=JobStatus.EMBEDDING, progress="Building embedding index")
+        # ── Step 2: Embed ────────────────────────────────────────────────
+        cancel_check()
+        store.update_job(job_id, status=JobStatus.EMBEDDING,
+                         progress="Building embedding index", progress_pct=10.0)
         embedder = EmbedderStore(settings.embedding_model)
         embeddings = embedder.embed_chunks(chunks)
         embedder.build_index(embeddings)
         index_path = settings.jobs_dir / job_id / "faiss.index"
         embedder.save(index_path)
+        store.update_job(job_id, progress_pct=18.0)
 
-        # Step 3: Extract concepts
-        store.update_job(
-            job_id,
-            status=JobStatus.EXTRACTING_CONCEPTS,
-            progress="Extracting concepts from chunks",
-        )
-        raw_concepts = extract_concepts_from_chunks(chunks, llm_client, settings)
+        # ── Step 3: Extract concepts ─────────────────────────────────────
+        cancel_check()
+        store.update_job(job_id, status=JobStatus.EXTRACTING_CONCEPTS,
+                         progress="Extracting concepts from chunks", progress_pct=20.0)
 
-        # Step 4: Merge concepts
-        store.update_job(
-            job_id,
-            status=JobStatus.MERGING_CONCEPTS,
-            progress=f"Merging {len(raw_concepts)} raw concepts",
+        def concept_progress(done: int, total: int) -> None:
+            pct = 20.0 + (done / total) * 32.0
+            store.update_job(job_id,
+                             progress=f"Extracting concepts: chunk {done}/{total}",
+                             progress_pct=round(pct, 1))
+
+        raw_concepts = extract_concepts_from_chunks(
+            chunks, llm_client, settings,
+            cancel_check=cancel_check,
+            progress_callback=concept_progress,
         )
+
+        # ── Step 4: Merge concepts ───────────────────────────────────────
+        cancel_check()
+        store.update_job(job_id, status=JobStatus.MERGING_CONCEPTS,
+                         progress=f"Merging {len(raw_concepts)} raw concepts",
+                         progress_pct=53.0)
         concepts = merge_concepts(raw_concepts, llm_client, settings, job_id)
-        store.update_job(job_id, concept_count=len(concepts))
+        store.update_job(job_id, concept_count=len(concepts), progress_pct=62.0)
         store.save_concepts(job_id, concepts)
 
-        # Step 5: Generate MCQs
-        store.update_job(
-            job_id,
-            status=JobStatus.GENERATING_MCQS,
-            progress=f"Generating MCQs for {len(concepts)} concepts",
-        )
+        # ── Step 5: Generate MCQs ────────────────────────────────────────
+        cancel_check()
+        store.update_job(job_id, status=JobStatus.GENERATING_MCQS,
+                         progress=f"Generating MCQs for {len(concepts)} concepts",
+                         progress_pct=64.0)
 
-        def progress_callback(idx: int, total: int, name: str) -> None:
-            if idx % 10 == 0:
-                store.update_job(job_id, progress=f"MCQ {idx}/{total}: {name}")
+        def mcq_progress(idx: int, total: int, name: str) -> None:
+            pct = 64.0 + ((idx + 1) / total) * 34.0
+            store.update_job(job_id,
+                             progress=f"MCQ {idx + 1}/{total}: {name}",
+                             progress_pct=round(pct, 1))
 
         mcqs = generate_mcqs_for_concepts(
-            concepts, embedder, chunks, llm_client, settings, progress_callback
+            concepts, embedder, chunks, llm_client, settings,
+            progress_callback=mcq_progress,
+            cancel_check=cancel_check,
         )
         store.update_job(job_id, mcq_count=len(mcqs))
         store.save_mcqs(job_id, mcqs)
 
-        store.update_job(job_id, status=JobStatus.DONE, progress="Pipeline complete")
-        logger.info("Pipeline complete for job %s: %d concepts, %d MCQs", job_id, len(concepts), len(mcqs))
+        store.update_job(job_id, status=JobStatus.DONE,
+                         progress="Pipeline complete", progress_pct=100.0)
+        logger.info("Pipeline complete for job %s: %d concepts, %d MCQs",
+                    job_id, len(concepts), len(mcqs))
+
+    except PipelineCancelledError:
+        logger.info("Pipeline cancelled for job %s", job_id)
+        store.update_job(job_id, status=JobStatus.CANCELLED,
+                         progress="Cancelled by user", progress_pct=0.0)
 
     except Exception as e:
         logger.exception("Pipeline failed for job %s", job_id)
-        store.update_job(job_id, status=JobStatus.FAILED, error=str(e), progress=None)
+        store.update_job(job_id, status=JobStatus.FAILED,
+                         error=str(e), progress=None, progress_pct=0.0)

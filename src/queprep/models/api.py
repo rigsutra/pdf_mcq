@@ -13,6 +13,7 @@ class JobStatusResponse(BaseModel):
     filename: str
     status: JobStatus
     progress: Optional[str] = None
+    progress_pct: float = 0.0
     chunk_count: int
     concept_count: int
     mcq_count: int

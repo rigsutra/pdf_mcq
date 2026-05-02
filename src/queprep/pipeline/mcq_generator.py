@@ -75,10 +75,13 @@ def generate_mcqs_for_concepts(
     llm_client: OllamaClient,
     settings: Settings,
     progress_callback=None,
+    cancel_check=None,
 ) -> List[MCQ]:
     mcqs: List[MCQ] = []
 
     for idx, concept in enumerate(tqdm(concepts, desc="Generating MCQs")):
+        if cancel_check:
+            cancel_check()
         if progress_callback:
             progress_callback(idx, len(concepts), concept.name)
         try:
