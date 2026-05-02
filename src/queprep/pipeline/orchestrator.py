@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 
 from ..config import Settings
-from ..llm.client import OllamaClient
+from ..llm.client import create_llm_client
 from ..models.domain import JobStatus
 from ..pipeline.extractor import extract_text_from_pdf, chunk_text
 from ..pipeline.embedder import EmbedderStore
@@ -22,13 +22,7 @@ def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None
         if store.is_cancelled(job_id):
             raise PipelineCancelledError("Cancelled by user")
 
-    llm_client = OllamaClient(
-        base_url=settings.ollama_base_url,
-        model=settings.ollama_model,
-        timeout=settings.ollama_timeout_seconds,
-        cancel_check=cancel_check,
-        num_ctx=settings.ollama_num_ctx,
-    )
+    llm_client = create_llm_client(settings, cancel_check=cancel_check)
 
     try:
         # ── Step 1: Extract + chunk ──────────────────────────────────────

@@ -10,7 +10,7 @@ import torch
 
 from .api.router import router
 from .config import settings
-from .llm.client import OllamaClient
+from .llm.client import create_llm_client
 from .models.api import HealthResponse
 from .storage.store import JobStore
 
@@ -31,13 +31,10 @@ async def lifespan(app: FastAPI):
     store = JobStore(settings.jobs_dir)
     store.load_all_jobs_from_disk()
 
-    llm_client = OllamaClient(
-        base_url=settings.ollama_base_url,
-        model=settings.ollama_model,
-        timeout=settings.ollama_timeout_seconds,
-    )
+    llm_client = create_llm_client(settings)
     if not llm_client.health_check():
-        logger.warning("Ollama is not reachable at %s — start Ollama before uploading PDFs", settings.ollama_base_url)
+        endpoint = settings.llm_api_url if settings.llm_backend == "openai_compat" else settings.ollama_base_url
+        logger.warning("LLM backend not reachable at %s — start it before uploading PDFs", endpoint)
 
     executor = ThreadPoolExecutor(max_workers=settings.max_workers)
 
@@ -69,7 +66,8 @@ async def root():
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 async def health():
-    llm = OllamaClient(settings.ollama_base_url, settings.ollama_model, timeout=2)
+    llm = create_llm_client(settings)
+    llm.timeout = 2
     cuda_available = torch.cuda.is_available()
     cuda_device = torch.cuda.get_device_name(0) if cuda_available else None
     embedding_device = "cuda" if settings.use_gpu and cuda_available else "cpu"
