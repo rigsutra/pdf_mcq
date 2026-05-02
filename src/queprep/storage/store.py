@@ -77,14 +77,15 @@ class JobStore:
                 or job.progress != old_progress
                 or job.progress_pct != old_progress_pct
             )
-        self._flush_state(job)
+            job_snapshot = job.model_copy()
+        self._flush_state(job_snapshot)
         if should_log:
             logger.info(
                 "Job %s [%s] %.1f%% - %s",
-                job.job_id,
-                job.status.value,
-                job.progress_pct,
-                job.progress or "",
+                job_snapshot.job_id,
+                job_snapshot.status.value,
+                job_snapshot.progress_pct,
+                job_snapshot.progress or "",
             )
         return job
 

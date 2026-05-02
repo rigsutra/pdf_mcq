@@ -11,17 +11,18 @@ class Settings(BaseSettings):
     embedding_model: str = "all-mpnet-base-v2"
     use_gpu: bool = False
 
-    chunk_size_words: int = 800
-    chunk_overlap_words: int = 150
+    chunk_size_words: int = 450
+    chunk_overlap_words: int = 80
 
     data_dir: Path = Path("data")
     uploads_dir: Path = Path("data/uploads")
     jobs_dir: Path = Path("data/jobs")
 
     ollama_timeout_seconds: Optional[int] = None
-    ollama_num_ctx: Optional[int] = None
+    ollama_num_ctx: int = 4096
     max_workers: int = 2
     concept_batch_size: int = 80
+    retrieval_chunks: int = 1
 
 
 settings = Settings()

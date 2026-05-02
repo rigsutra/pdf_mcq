@@ -18,17 +18,17 @@ class PipelineCancelledError(Exception):
 
 
 def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None:
+    def cancel_check():
+        if store.is_cancelled(job_id):
+            raise PipelineCancelledError("Cancelled by user")
+
     llm_client = OllamaClient(
         base_url=settings.ollama_base_url,
         model=settings.ollama_model,
         timeout=settings.ollama_timeout_seconds,
-        cancel_check=lambda: cancel_check(),
+        cancel_check=cancel_check,
         num_ctx=settings.ollama_num_ctx,
     )
-
-    def cancel_check():
-        if store.is_cancelled(job_id):
-            raise PipelineCancelledError("Cancelled by user")
 
     try:
         # ── Step 1: Extract + chunk ──────────────────────────────────────
@@ -113,6 +113,7 @@ def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None
             concepts, embedder, chunks, llm_client, settings,
             progress_callback=mcq_progress,
             cancel_check=cancel_check,
+            retrieval_k=settings.retrieval_chunks,
         )
         store.update_job(job_id, mcq_count=len(mcqs))
         store.save_mcqs(job_id, mcqs)

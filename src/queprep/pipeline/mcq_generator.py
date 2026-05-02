@@ -11,7 +11,6 @@ from ..llm.prompts import (
     MCQ_GENERATION_PROMPT,
     MCQ_HARDENING_PROMPT,
     MCQ_VALIDATION_PROMPT,
-    MULTI_CONTEXT_RETRIEVAL_PROMPT,
 )
 from ..config import Settings
 from ..models.domain import Concept, MCQ, MCQOption
@@ -25,27 +24,15 @@ def _retrieve_context(
     embedder: EmbedderStore,
     chunks: List[str],
     llm_client: OllamaClient,
+    k: int = 1,
 ) -> str:
     query = f"{concept.name} {concept.definition}"
-    indices = embedder.search(query, k=3)
+    indices = embedder.search(query, k=k)
     retrieved = [chunks[i] for i in indices if i < len(chunks)]
     if not retrieved:
         return concept.definition
 
-    if len(retrieved) == 1:
-        return retrieved[0]
-
-    excerpts = "\n\n---\n\n".join(f"[{i+1}] {t}" for i, t in enumerate(retrieved))
-    prompt = MULTI_CONTEXT_RETRIEVAL_PROMPT.format(
-        concept_name=concept.name,
-        chunks=excerpts,
-        n_chunks=len(retrieved),
-    )
-    try:
-        return llm_client.generate(prompt)
-    except Exception as e:
-        logger.warning("Context retrieval LLM call failed: %s; using raw excerpts", e)
-        return excerpts
+    return retrieved[0] if len(retrieved) == 1 else "\n\n---\n\n".join(retrieved)
 
 
 def _build_mcq(job_id: str, concept: Concept, data: dict) -> MCQ:
@@ -76,6 +63,7 @@ def generate_mcqs_for_concepts(
     settings: Settings,
     progress_callback=None,
     cancel_check=None,
+    retrieval_k: int = 1,
 ) -> List[MCQ]:
     mcqs: List[MCQ] = []
 
@@ -89,7 +77,7 @@ def generate_mcqs_for_concepts(
         try:
             # Step 1: retrieve context
             notify(idx, concept, "retrieving context", 0)
-            context = _retrieve_context(concept, embedder, chunks, llm_client)
+            context = _retrieve_context(concept, embedder, chunks, llm_client, k=retrieval_k)
 
             # Step 2: deep notes
             notify(idx, concept, "writing deep notes", 1)
