@@ -93,6 +93,8 @@
   .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
   .btn-cancel  { padding: 6px 14px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3); color: var(--red); border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s; }
   .btn-cancel:hover  { background: rgba(239,68,68,.22); }
+  .btn-remove  { padding: 6px 14px; background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.22); color: var(--red); border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .btn-remove:hover  { background: rgba(239,68,68,.18); }
   .btn-restart { padding: 6px 14px; background: var(--accent-glow); border: 1px solid var(--accent); color: var(--accent); border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s; }
   .btn-restart:hover { background: rgba(108,99,255,.28); }
 
@@ -323,7 +325,7 @@ async function loadJobs() {
     jobs.forEach(j => { jobsCache[j.job_id] = j; });
     renderJobsList(jobs);
     const hasActive = jobs.some(j => isActive(j.status));
-    if (hasActive) scheduleJobsPoll(3000);
+    if (hasActive) scheduleJobsPoll(1000);
     else stopPoll();
     if (selectedJobId) {
       const updated = jobs.find(j => j.job_id === selectedJobId);
@@ -353,6 +355,7 @@ function renderJobsList(jobs) {
         ${j.concept_count ? `<span style="font-size:10px;color:var(--muted)">${j.concept_count} concepts</span>` : ''}
         ${j.mcq_count     ? `<span style="font-size:10px;color:var(--muted)">${j.mcq_count} MCQs</span>` : ''}
       </div>
+      ${isActive(j.status) && j.progress ? `<div class="job-progress-text">${escHtml(j.progress)}</div>` : ''}
       ${isActive(j.status) || j.status === 'done' ? `
         <div class="mini-bar-wrap">
           <div class="mini-bar-fill ${fillClass}" style="width:${pct}%"></div>
@@ -436,10 +439,22 @@ function refreshDetailHeader(job) {
   `;
 
   const btnCancel = document.getElementById('btnCancel');
-  if (btnCancel) btnCancel.addEventListener('click', () => doCancel(job.job_id));
+  if (btnCancel) {
+    btnCancel.textContent = 'Stop';
+    btnCancel.addEventListener('click', () => doCancel(job.job_id));
+  }
 
   const btnRestart = document.getElementById('btnRestart');
   if (btnRestart) btnRestart.addEventListener('click', () => doRestart(job.job_id));
+
+  const actions = header.querySelector('.header-actions');
+  if (actions) {
+    const btnRemove = document.createElement('button');
+    btnRemove.className = 'btn-remove';
+    btnRemove.textContent = active ? 'Stop & Remove' : 'Remove';
+    btnRemove.addEventListener('click', () => doRemove(job.job_id, active));
+    actions.appendChild(btnRemove);
+  }
 
   if (job.status === 'done') switchTab(job, true);
 }
@@ -460,6 +475,27 @@ async function doCancel(jobId) {
   try {
     await apiFetch(`/jobs/${jobId}/cancel`, { method: 'POST' });
     toast('Cancellation requested — stopping at next checkpoint', 'info');
+    await loadJobs();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function doRemove(jobId, active) {
+  const message = active
+    ? 'Stop this active job and remove its files?'
+    : 'Remove this job and its files?';
+  if (!confirm(message)) return;
+  try {
+    await apiFetch(`/jobs/${jobId}`, { method: 'DELETE' });
+    toast(active ? 'Job stopped and removed' : 'Job removed', 'success');
+    selectedJobId = null;
+    conceptsCache = {};
+    mcqsCache = {};
+    document.getElementById('mainPanel').innerHTML = `
+      <div class="main-placeholder">
+        <span class="big-icon">ðŸŽ“</span>
+        <p>Upload a PDF or select a job to get started</p>
+      </div>
+    `;
     await loadJobs();
   } catch(e) { toast(e.message, 'error'); }
 }

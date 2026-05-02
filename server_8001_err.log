@@ -1,0 +1,5 @@
+INFO:     Started server process [15288]
+INFO:     Waiting for application startup.
+2026-05-02 19:22:06,860 INFO src.queprep.storage.store: Loaded 2 jobs from disk
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)

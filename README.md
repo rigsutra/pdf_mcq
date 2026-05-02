@@ -48,13 +48,8 @@ source .venv/bin/activate
 ### 3. Install dependencies
 
 ```bash
-pip install -e ".[dev]"
+pip install -e .
 ```
-
-> If the project has no extras yet, install FastAPI, uvicorn, pydantic-settings, sentence-transformers, and pymupdf manually:
-> ```bash
-> pip install fastapi uvicorn pydantic-settings sentence-transformers pymupdf
-> ```
 
 ---
 
@@ -67,7 +62,9 @@ All settings are read from environment variables (prefix `QUEPREP_`) or a `.env`
 | `QUEPREP_OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server URL |
 | `QUEPREP_OLLAMA_MODEL` | `llama3` | Model name to use for generation |
 | `QUEPREP_EMBEDDING_MODEL` | `all-mpnet-base-v2` | Sentence-transformers model for embeddings |
+| `QUEPREP_USE_GPU` | `false` | Use CUDA GPU for embeddings when PyTorch can access CUDA (`yes`/`no`, `true`/`false`) |
 | `QUEPREP_OLLAMA_TIMEOUT_SECONDS` | `120` | LLM request timeout |
+| `QUEPREP_OLLAMA_NUM_CTX` | unset | Optional Ollama context window override, e.g. `2048` for faster runs |
 | `QUEPREP_MAX_WORKERS` | `2` | Parallel pipeline workers |
 | `QUEPREP_CHUNK_SIZE_WORDS` | `800` | Words per text chunk |
 | `QUEPREP_CHUNK_OVERLAP_WORDS` | `150` | Overlap between chunks |
@@ -77,6 +74,7 @@ Example `.env` file:
 
 ```env
 QUEPREP_OLLAMA_MODEL=llama3
+QUEPREP_USE_GPU=yes
 QUEPREP_MAX_WORKERS=4
 ```
 
@@ -85,7 +83,7 @@ QUEPREP_MAX_WORKERS=4
 ## Running the server
 
 ```bash
-uvicorn src.queprep.main:app --reload --port 8000
+python -m uvicorn src.queprep.main:app --reload --port 8000
 ```
 
 The API will be available at [http://localhost:8000](http://localhost:8000).

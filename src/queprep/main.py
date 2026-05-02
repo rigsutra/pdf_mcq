@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+import torch
 
 from .api.router import router
 from .config import settings
@@ -68,5 +69,15 @@ async def root():
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 async def health():
-    llm = OllamaClient(settings.ollama_base_url, settings.ollama_model)
-    return HealthResponse(ollama=llm.health_check(), store="ok")
+    llm = OllamaClient(settings.ollama_base_url, settings.ollama_model, timeout=2)
+    cuda_available = torch.cuda.is_available()
+    cuda_device = torch.cuda.get_device_name(0) if cuda_available else None
+    embedding_device = "cuda" if settings.use_gpu and cuda_available else "cpu"
+    return HealthResponse(
+        ollama=llm.health_check(),
+        store="ok",
+        use_gpu=settings.use_gpu,
+        embedding_device=embedding_device,
+        cuda_available=cuda_available,
+        cuda_device=cuda_device,
+    )

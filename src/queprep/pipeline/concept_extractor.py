@@ -17,9 +17,13 @@ def extract_concepts_from_chunks(
     llm_client: OllamaClient,
     settings: Settings,
     cancel_check: Optional[Callable] = None,
-    progress_callback: Optional[Callable[[int, int], None]] = None,
+    progress_callback: Optional[Callable] = None,
 ) -> List[dict]:
     all_concepts: List[dict] = []
+
+    def notify(done: int, total: int, detail: str) -> None:
+        if progress_callback:
+            progress_callback(done, total, detail)
 
     for chunk_idx, chunk in enumerate(tqdm(chunks, desc="Extracting concepts")):
         if cancel_check:
@@ -27,10 +31,22 @@ def extract_concepts_from_chunks(
 
         prompt = CONCEPT_EXTRACTION_PROMPT.format(chunk=chunk)
         parsed = None
+        current = chunk_idx + 1
 
         for attempt in range(MAX_RETRIES):
             try:
+                detail = (
+                    f"Extracting concepts: chunk {current}/{len(chunks)}, "
+                    f"attempt {attempt + 1}/{MAX_RETRIES} - waiting for Ollama"
+                )
+                logger.info(detail)
+                notify(chunk_idx, len(chunks), detail)
                 raw = llm_client.generate(prompt)
+                notify(
+                    chunk_idx,
+                    len(chunks),
+                    f"Parsing concepts from chunk {current}/{len(chunks)}",
+                )
                 parsed = llm_client.parse_json_response(raw)
                 if parsed and isinstance(parsed, dict) and "concepts" in parsed:
                     break
@@ -50,8 +66,11 @@ def extract_concepts_from_chunks(
                 c["source_chunk_index"] = chunk_idx
                 all_concepts.append(c)
 
-        if progress_callback:
-            progress_callback(chunk_idx + 1, len(chunks))
+        notify(
+            chunk_idx + 1,
+            len(chunks),
+            f"Finished chunk {current}/{len(chunks)}; found {len(all_concepts)} raw concepts",
+        )
 
     logger.info("Extracted %d raw concepts from %d chunks", len(all_concepts), len(chunks))
     return all_concepts

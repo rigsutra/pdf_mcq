@@ -79,16 +79,20 @@ def generate_mcqs_for_concepts(
 ) -> List[MCQ]:
     mcqs: List[MCQ] = []
 
+    def notify(idx: int, concept: Concept, detail: str, substep: int, substeps: int = 5) -> None:
+        if progress_callback:
+            progress_callback(idx, len(concepts), concept.name, detail, substep, substeps)
+
     for idx, concept in enumerate(tqdm(concepts, desc="Generating MCQs")):
         if cancel_check:
             cancel_check()
-        if progress_callback:
-            progress_callback(idx, len(concepts), concept.name)
         try:
             # Step 1: retrieve context
+            notify(idx, concept, "retrieving context", 0)
             context = _retrieve_context(concept, embedder, chunks, llm_client)
 
             # Step 2: deep notes
+            notify(idx, concept, "writing deep notes", 1)
             notes_prompt = DEEP_NOTES_PROMPT.format(
                 concept_name=concept.name,
                 concept_definition=concept.definition,
@@ -98,6 +102,7 @@ def generate_mcqs_for_concepts(
             concept.deep_notes = deep_notes
 
             # Step 3: generate MCQ
+            notify(idx, concept, "generating question", 2)
             gen_prompt = MCQ_GENERATION_PROMPT.format(
                 concept_name=concept.name,
                 concept_definition=concept.definition,
@@ -110,6 +115,7 @@ def generate_mcqs_for_concepts(
                 continue
 
             # Step 4: harden
+            notify(idx, concept, "hardening options", 3)
             harden_prompt = MCQ_HARDENING_PROMPT.format(mcq=json.dumps(mcq_data, indent=2))
             raw_hard = llm_client.generate(harden_prompt)
             hardened = llm_client.parse_json_response(raw_hard)
@@ -117,6 +123,7 @@ def generate_mcqs_for_concepts(
                 mcq_data = hardened
 
             # Step 5: validate
+            notify(idx, concept, "validating answer", 4)
             val_prompt = MCQ_VALIDATION_PROMPT.format(mcq=json.dumps(mcq_data, indent=2))
             raw_val = llm_client.generate(val_prompt)
             verdict = llm_client.parse_json_response(raw_val)
@@ -130,6 +137,7 @@ def generate_mcqs_for_concepts(
                     mcq.validation_notes = "; ".join(issues) if issues else verdict.get("suggestion", "")
 
             mcqs.append(mcq)
+            notify(idx, concept, "completed", 5)
 
         except Exception as e:
             logger.error("Concept '%s' MCQ generation failed: %s", concept.name, e)

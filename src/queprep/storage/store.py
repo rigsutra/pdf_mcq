@@ -1,5 +1,6 @@
 import json
 import logging
+import shutil
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +16,7 @@ class JobStore:
     def __init__(self, jobs_dir: Path):
         self.jobs_dir = jobs_dir
         self._jobs: Dict[str, Job] = {}
+        self._cancelled_job_ids: set[str] = set()
         self._lock = Lock()
 
     def _job_dir(self, job_id: str) -> Path:
@@ -53,19 +55,62 @@ class JobStore:
 
     def update_job(self, job_id: str, **kwargs) -> Optional[Job]:
         with self._lock:
+            if job_id in self._cancelled_job_ids and kwargs.get("status") not in {
+                JobStatus.CANCELLED,
+                JobStatus.FAILED,
+            } and not kwargs.get("cancelled"):
+                logger.info("Ignoring update for cancelled/removed job %s", job_id)
+                return None
             job = self._jobs.get(job_id)
             if job is None:
                 logger.warning("update_job: job %s not found", job_id)
                 return None
+            old_status = job.status
+            old_progress = job.progress
+            old_progress_pct = job.progress_pct
             for k, v in kwargs.items():
                 if hasattr(job, k):
                     setattr(job, k, v)
             job.updated_at = datetime.utcnow()
+            should_log = (
+                job.status != old_status
+                or job.progress != old_progress
+                or job.progress_pct != old_progress_pct
+            )
         self._flush_state(job)
+        if should_log:
+            logger.info(
+                "Job %s [%s] %.1f%% - %s",
+                job.job_id,
+                job.status.value,
+                job.progress_pct,
+                job.progress or "",
+            )
         return job
 
     def cancel_job(self, job_id: str) -> Optional[Job]:
-        return self.update_job(job_id, cancelled=True)
+        with self._lock:
+            self._cancelled_job_ids.add(job_id)
+        return self.update_job(
+            job_id,
+            cancelled=True,
+            progress="Cancellation requested",
+        )
+
+    def is_cancelled(self, job_id: str) -> bool:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            return job_id in self._cancelled_job_ids or bool(job and job.cancelled)
+
+    def remove_job(self, job_id: str, remove_files: bool = True) -> bool:
+        with self._lock:
+            self._cancelled_job_ids.add(job_id)
+            existed = self._jobs.pop(job_id, None) is not None
+        if remove_files:
+            job_dir = self.jobs_dir / job_id
+            if job_dir.exists():
+                shutil.rmtree(job_dir)
+        return existed
 
     def get_job(self, job_id: str) -> Optional[Job]:
         with self._lock:
@@ -76,6 +121,9 @@ class JobStore:
             return list(self._jobs.values())
 
     def save_chunks(self, job_id: str, chunks: List[str]) -> None:
+        if self.is_cancelled(job_id):
+            logger.info("Skipping chunk save for cancelled/removed job %s", job_id)
+            return
         path = self._job_dir(job_id) / "chunks.json"
         path.write_text(json.dumps(chunks, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -86,6 +134,9 @@ class JobStore:
         return json.loads(path.read_text(encoding="utf-8"))
 
     def save_concepts(self, job_id: str, concepts: List[Concept]) -> None:
+        if self.is_cancelled(job_id):
+            logger.info("Skipping concept save for cancelled/removed job %s", job_id)
+            return
         path = self._job_dir(job_id) / "concepts.json"
         data = [c.model_dump() for c in concepts]
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
@@ -98,6 +149,9 @@ class JobStore:
         return [Concept.model_validate(c) for c in raw]
 
     def save_mcqs(self, job_id: str, mcqs: List[MCQ]) -> None:
+        if self.is_cancelled(job_id):
+            logger.info("Skipping MCQ save for cancelled/removed job %s", job_id)
+            return
         path = self._job_dir(job_id) / "mcqs.json"
         data = [m.model_dump() for m in mcqs]
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding="utf-8")

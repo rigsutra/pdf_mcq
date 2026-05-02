@@ -39,3 +39,7 @@ class MCQListResponse(BaseModel):
 class HealthResponse(BaseModel):
     ollama: bool
     store: str
+    use_gpu: bool
+    embedding_device: str
+    cuda_available: bool
+    cuda_device: Optional[str] = None

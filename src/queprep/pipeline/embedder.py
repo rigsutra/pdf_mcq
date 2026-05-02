@@ -5,16 +5,36 @@ from typing import List
 import faiss
 import numpy as np
 from sentence_transformers import SentenceTransformer
+import torch
 
 logger = logging.getLogger(__name__)
 
 
 class EmbedderStore:
-    def __init__(self, model_name: str = "all-mpnet-base-v2"):
-        logger.info("Loading embedding model: %s (may download ~420MB on first use)", model_name)
-        self.model = SentenceTransformer(model_name)
+    def __init__(self, model_name: str = "all-mpnet-base-v2", use_gpu: bool = False):
+        self.device = self._select_device(use_gpu)
+        logger.info(
+            "Loading embedding model: %s on %s (may download ~420MB on first use)",
+            model_name,
+            self.device,
+        )
+        self.model = SentenceTransformer(model_name, device=self.device)
         self.index: faiss.IndexFlatL2 | None = None
         self.dim: int = 0
+
+    @staticmethod
+    def _select_device(use_gpu: bool) -> str:
+        if not use_gpu:
+            return "cpu"
+        if torch.cuda.is_available():
+            device_name = torch.cuda.get_device_name(0)
+            logger.info("GPU enabled for embeddings: %s", device_name)
+            return "cuda"
+        logger.warning(
+            "QUEPREP_USE_GPU is enabled, but PyTorch cannot access CUDA. "
+            "Falling back to CPU. Check that a CUDA-enabled torch build is installed."
+        )
+        return "cpu"
 
     def embed_chunks(self, chunks: List[str]) -> np.ndarray:
         embeddings = self.model.encode(chunks, show_progress_bar=True, convert_to_numpy=True)

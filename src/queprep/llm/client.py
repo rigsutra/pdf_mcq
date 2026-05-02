@@ -1,6 +1,7 @@
 import logging
+import json
 import re
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import json5
 import requests
@@ -9,18 +10,47 @@ logger = logging.getLogger(__name__)
 
 
 class OllamaClient:
-    def __init__(self, base_url: str, model: str, timeout: Optional[int] = None):
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        timeout: Optional[int] = None,
+        cancel_check: Optional[Callable[[], None]] = None,
+        num_ctx: Optional[int] = None,
+    ):
         self.base_url = base_url.rstrip("/")
         self.model = model
-        self.timeout = timeout  # None = no timeout (safe for CPU-only machines)
+        self.timeout = timeout
+        self.cancel_check = cancel_check
+        self.num_ctx = num_ctx
+
+    def _raise_if_cancelled(self) -> None:
+        if self.cancel_check:
+            self.cancel_check()
 
     def generate(self, prompt: str) -> str:
         url = f"{self.base_url}/api/generate"
-        payload = {"model": self.model, "prompt": prompt, "stream": False}
+        payload = {"model": self.model, "prompt": prompt, "stream": True}
+        if self.num_ctx:
+            payload["options"] = {"num_ctx": self.num_ctx}
+        response_parts: list[str] = []
         try:
-            resp = requests.post(url, json=payload, timeout=self.timeout)
-            resp.raise_for_status()
-            return resp.json()["response"]
+            self._raise_if_cancelled()
+            timeout = self.timeout if self.timeout is not None else (5, 30)
+            with requests.post(url, json=payload, timeout=timeout, stream=True) as resp:
+                resp.raise_for_status()
+                for line in resp.iter_lines(decode_unicode=True):
+                    self._raise_if_cancelled()
+                    if not line:
+                        continue
+                    event = json.loads(line)
+                    if "error" in event:
+                        raise RuntimeError(event["error"])
+                    response_parts.append(event.get("response", ""))
+                    if event.get("done"):
+                        break
+            self._raise_if_cancelled()
+            return "".join(response_parts)
         except requests.exceptions.Timeout:
             logger.error("Ollama request timed out after %ss", self.timeout)
             raise
@@ -52,7 +82,7 @@ class OllamaClient:
 
     def health_check(self) -> bool:
         try:
-            resp = requests.get(f"{self.base_url}/api/tags", timeout=5)
+            resp = requests.get(f"{self.base_url}/api/tags", timeout=self.timeout or 5)
             return resp.status_code == 200
         except Exception:
             return False

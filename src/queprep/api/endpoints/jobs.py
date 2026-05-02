@@ -53,7 +53,25 @@ async def cancel_job(job_id: str, request: Request):
             detail=f"Job is not active (status: {job.status})"
         )
     store.cancel_job(job_id)
-    return {"message": "Cancellation requested. The pipeline will stop at the next checkpoint."}
+    return {"message": "Cancellation requested. The pipeline will stop as soon as the current Ollama stream yields."}
+
+
+@router.delete("/jobs/{job_id}", status_code=200)
+async def delete_job(job_id: str, request: Request):
+    store = request.app.state.store
+    settings = request.app.state.settings
+
+    upload_path = settings.uploads_dir / f"{job_id}.pdf"
+    upload_existed = upload_path.exists()
+    existed = store.remove_job(job_id, remove_files=True)
+    if upload_existed:
+        upload_path.unlink()
+
+    if not existed and not upload_existed:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+
+    logger.info("Removed job %s and requested pipeline cancellation", job_id)
+    return {"message": "Job removed. Active processing was asked to stop."}
 
 
 @router.post("/jobs/{job_id}/restart", response_model=UploadResponse, status_code=202)

@@ -22,11 +22,12 @@ def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None
         base_url=settings.ollama_base_url,
         model=settings.ollama_model,
         timeout=settings.ollama_timeout_seconds,
+        cancel_check=lambda: cancel_check(),
+        num_ctx=settings.ollama_num_ctx,
     )
 
     def cancel_check():
-        job = store.get_job(job_id)
-        if job and job.cancelled:
+        if store.is_cancelled(job_id):
             raise PipelineCancelledError("Cancelled by user")
 
     try:
@@ -44,7 +45,7 @@ def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None
         cancel_check()
         store.update_job(job_id, status=JobStatus.EMBEDDING,
                          progress="Building embedding index", progress_pct=10.0)
-        embedder = EmbedderStore(settings.embedding_model)
+        embedder = EmbedderStore(settings.embedding_model, use_gpu=settings.use_gpu)
         embeddings = embedder.embed_chunks(chunks)
         embedder.build_index(embeddings)
         index_path = settings.jobs_dir / job_id / "faiss.index"
@@ -56,10 +57,10 @@ def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None
         store.update_job(job_id, status=JobStatus.EXTRACTING_CONCEPTS,
                          progress="Extracting concepts from chunks", progress_pct=20.0)
 
-        def concept_progress(done: int, total: int) -> None:
-            pct = 20.0 + (done / total) * 32.0
+        def concept_progress(done: int, total: int, detail: str) -> None:
+            pct = 20.0 + ((done / total) * 32.0 if total else 0.0)
             store.update_job(job_id,
-                             progress=f"Extracting concepts: chunk {done}/{total}",
+                             progress=detail,
                              progress_pct=round(pct, 1))
 
         raw_concepts = extract_concepts_from_chunks(
@@ -73,7 +74,19 @@ def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None
         store.update_job(job_id, status=JobStatus.MERGING_CONCEPTS,
                          progress=f"Merging {len(raw_concepts)} raw concepts",
                          progress_pct=53.0)
-        concepts = merge_concepts(raw_concepts, llm_client, settings, job_id)
+        def merge_progress(done: int, total: int, detail: str) -> None:
+            pct = 53.0 + ((done / total) * 9.0 if total else 0.0)
+            store.update_job(job_id,
+                             progress=detail,
+                             progress_pct=round(pct, 1))
+
+        concepts = merge_concepts(
+            raw_concepts,
+            llm_client,
+            settings,
+            job_id,
+            progress_callback=merge_progress,
+        )
         store.update_job(job_id, concept_count=len(concepts), progress_pct=62.0)
         store.save_concepts(job_id, concepts)
 
@@ -83,10 +96,17 @@ def run_pipeline(job_id: str, pdf_path: Path, store, settings: Settings) -> None
                          progress=f"Generating MCQs for {len(concepts)} concepts",
                          progress_pct=64.0)
 
-        def mcq_progress(idx: int, total: int, name: str) -> None:
-            pct = 64.0 + ((idx + 1) / total) * 34.0
+        def mcq_progress(
+            idx: int,
+            total: int,
+            name: str,
+            detail: str,
+            substep: int = 0,
+            substeps: int = 1,
+        ) -> None:
+            pct = 64.0 + (((idx + (substep / substeps)) / total) * 34.0 if total else 0.0)
             store.update_job(job_id,
-                             progress=f"MCQ {idx + 1}/{total}: {name}",
+                             progress=f"MCQ {idx + 1}/{total}: {name} - {detail}",
                              progress_pct=round(pct, 1))
 
         mcqs = generate_mcqs_for_concepts(
