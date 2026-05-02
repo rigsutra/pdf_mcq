@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C c:/projects/pdf-queprep log --oneline -10)"
+    ]
+  }
+}
