@@ -18,6 +18,9 @@ class JobStatusResponse(BaseModel):
     concept_count: int
     mcq_count: int
     error: Optional[str] = None
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
+    total_tokens: int = 0
 
 
 class JobListResponse(BaseModel):
@@ -38,8 +41,12 @@ class MCQListResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     ollama: bool
+    llm: bool
+    llm_backend: str
+    llm_model: str
     store: str
     use_gpu: bool
     embedding_device: str
     cuda_available: bool
     cuda_device: Optional[str] = None
+    rate_limits: Optional[dict] = None

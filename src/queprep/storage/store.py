@@ -149,6 +149,21 @@ class JobStore:
         raw = json.loads(path.read_text(encoding="utf-8"))
         return [Concept.model_validate(c) for c in raw]
 
+    def save_token_stats(self, job_id: str, token_stats: dict) -> None:
+        """Save detailed token usage statistics for a job."""
+        if self.is_cancelled(job_id):
+            logger.info("Skipping token stats save for cancelled/removed job %s", job_id)
+            return
+        path = self._job_dir(job_id) / "token_stats.json"
+        path.write_text(json.dumps(token_stats, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+
+    def get_token_stats(self, job_id: str) -> Optional[dict]:
+        """Get detailed token usage statistics for a job."""
+        path = self._job_dir(job_id) / "token_stats.json"
+        if not path.exists():
+            return None
+        return json.loads(path.read_text(encoding="utf-8"))
+
     def save_mcqs(self, job_id: str, mcqs: List[MCQ]) -> None:
         if self.is_cancelled(job_id):
             logger.info("Skipping MCQ save for cancelled/removed job %s", job_id)

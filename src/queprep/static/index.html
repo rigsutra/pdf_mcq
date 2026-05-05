@@ -17,6 +17,7 @@
     --yellow: #f59e0b;
     --red: #ef4444;
     --blue: #38bdf8;
+    --cyan: #06b6d4;
     --text: #e2e8f0;
     --muted: #7c85a2;
     --radius: 10px;
@@ -103,6 +104,16 @@
   .stat-chip { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
   .stat-chip strong { color: var(--text); font-weight: 600; }
 
+  /* ── Token mini-bar in header ── */
+  .token-summary-bar { margin-top: 10px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .tsb-item { display: flex; flex-direction: column; gap: 3px; min-width: 120px; }
+  .tsb-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .tsb-value { font-size: 13px; font-weight: 700; color: var(--text); }
+  .tsb-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 2px; }
+  .tsb-fill-in  { height: 100%; border-radius: 2px; background: var(--blue); transition: width .5s; }
+  .tsb-fill-out { height: 100%; border-radius: 2px; background: var(--cyan); transition: width .5s; }
+  .tsb-fill-tot { height: 100%; border-radius: 2px; background: var(--accent); transition: width .5s; }
+
   /* ── Pipeline progress bar ── */
   .pipeline-progress { margin-top: 14px; }
   .progress-track { position: relative; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
@@ -176,6 +187,90 @@
   .mcq-validation-note { margin-top: 6px; font-size: 11px; color: var(--yellow); }
   .no-data { color: var(--muted); text-align: center; padding: 40px; font-size: 13px; }
 
+  /* ── Token Analytics tab ── */
+  .token-page { display: flex; flex-direction: column; gap: 20px; }
+
+  .token-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .tok-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .tok-card-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 6px; }
+  .tok-card-value { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
+  .tok-card-value.blue  { color: var(--blue); }
+  .tok-card-value.cyan  { color: var(--cyan); }
+  .tok-card-value.accent{ color: var(--accent); }
+  .tok-card-value.green { color: var(--green); }
+  .tok-card-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .tok-section-title { font-size: 13px; font-weight: 700; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 12px; }
+
+  /* stage breakdown */
+  .stage-breakdown { display: flex; flex-direction: column; gap: 14px; }
+  .stage-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .stage-row-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stage-name { font-size: 13px; font-weight: 600; }
+  .stage-ops { font-size: 11px; color: var(--muted); }
+  .stage-bars { display: flex; flex-direction: column; gap: 6px; }
+  .sbar-row { display: flex; align-items: center; gap: 8px; }
+  .sbar-lbl { font-size: 10px; color: var(--muted); width: 52px; text-align: right; flex-shrink: 0; }
+  .sbar-track { flex: 1; height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .sbar-fill { height: 100%; border-radius: 4px; transition: width .5s; }
+  .sbar-fill.input  { background: var(--blue); }
+  .sbar-fill.output { background: var(--cyan); }
+  .sbar-fill.total  { background: var(--accent); }
+  .sbar-val { font-size: 11px; color: var(--text); font-weight: 600; width: 60px; text-align: right; flex-shrink: 0; }
+  .stage-meta { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+  .stage-meta-item { font-size: 11px; color: var(--muted); }
+  .stage-meta-item strong { color: var(--text); }
+
+  /* chunk table */
+  .chunk-section { }
+  .chunk-stats-summary { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chunk-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 12px; }
+  .chunk-stat-val { font-size: 17px; font-weight: 700; color: var(--text); }
+  .chunk-stat-lbl { color: var(--muted); margin-top: 2px; }
+  .chunk-heatmap { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 14px; }
+  .chunk-cell { width: 14px; height: 14px; border-radius: 2px; cursor: pointer; transition: transform .1s; }
+  .chunk-cell:hover { transform: scale(1.4); z-index: 10; position: relative; }
+  .chunk-table-wrap { max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+  table.chunk-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.chunk-table th { padding: 8px 10px; text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; background: var(--surface); position: sticky; top: 0; border-bottom: 1px solid var(--border); }
+  table.chunk-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+  table.chunk-table tr:last-child td { border-bottom: none; }
+  table.chunk-table tr:hover td { background: var(--surface2); }
+  .chunk-bar-cell { width: 120px; }
+  .chunk-inline-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+  .chunk-inline-fill { height: 100%; border-radius: 3px; background: var(--blue); }
+
+  /* process flow */
+  .flow-section { display: flex; flex-direction: column; gap: 10px; }
+  .flow-step { display: flex; gap: 14px; }
+  .flow-line { display: flex; flex-direction: column; align-items: center; }
+  .flow-dot { width: 28px; height: 28px; border-radius: 50%; background: var(--surface2); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--muted); flex-shrink: 0; }
+  .flow-dot.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+  .flow-connector { width: 2px; flex: 1; background: var(--border); margin: 3px 0; min-height: 14px; }
+  .flow-body { flex: 1; padding-bottom: 14px; }
+  .flow-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .flow-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .flow-tokens { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+  .flow-tok { font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 600; }
+  .flow-tok.in  { background: rgba(56,189,248,.12); color: var(--blue); }
+  .flow-tok.out { background: rgba(6,182,212,.12);  color: var(--cyan); }
+  .flow-tok.tot { background: var(--accent-glow);   color: var(--accent); }
+
+  /* ── Rate limits panel ── */
+  .rate-limits { padding: 12px 14px; border-top: 1px solid var(--border); }
+  .rate-limits-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 10px; }
+  .rl-row { margin-bottom: 8px; }
+  .rl-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .rl-label span:last-child { font-weight: 600; color: var(--text); }
+  .rl-track { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .rl-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width .4s ease, background .3s; }
+  .rl-fill.warn { background: var(--yellow); }
+  .rl-fill.danger { background: var(--red); }
+  .rl-reset { font-size: 10px; color: var(--muted); margin-top: 5px; }
+  .rl-reset span { color: var(--blue); font-weight: 600; }
+  .rl-cooldown { margin-top: 8px; font-size: 11px; color: var(--red); font-weight: 600; display: none; }
+  .rl-cooldown.active { display: block; }
+
   /* ── Scrollbar ── */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -222,6 +317,21 @@
       <button class="refresh-btn" id="refreshBtn" title="Refresh">↺</button>
     </div>
     <div class="jobs-list" id="jobsList"></div>
+
+    <div class="rate-limits" id="rateLimitsPanel" style="display:none">
+      <div class="rate-limits-title">API Rate Limits <span id="rlHitBadge" style="display:none;font-weight:400;color:var(--red);font-size:10px;text-transform:none;letter-spacing:0"></span></div>
+      <div class="rl-row">
+        <div class="rl-label"><span>Requests / min</span><span id="rpmText">—</span></div>
+        <div class="rl-track"><div class="rl-fill" id="rpmBar" style="width:0%"></div></div>
+        <div class="rl-reset">Resets in <span id="rpmTimer">—</span></div>
+      </div>
+      <div class="rl-row">
+        <div class="rl-label"><span>Requests / day</span><span id="rpdText">—</span></div>
+        <div class="rl-track"><div class="rl-fill" id="rpdBar" style="width:0%"></div></div>
+      </div>
+      <div class="rl-cooldown" id="rlCooldown">⏸ Rate limited — retry in <span id="rlCooldownSecs">—</span>s</div>
+      <div id="rlQuotaInfo" style="display:none;font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5"></div>
+    </div>
   </aside>
 
   <!-- ── Main ── -->
@@ -241,7 +351,6 @@
 // ─────────────────────────────────────────────
 const API = '';
 
-// Stage milestones: [label, pct at start of stage]
 const STAGES = [
   { label: 'Extract',   pct:  0  },
   { label: 'Embed',     pct:  8  },
@@ -255,6 +364,18 @@ const ACTIVE_STATUSES = new Set([
   'extracting','embedding','extracting_concepts','merging_concepts','generating_mcqs'
 ]);
 
+const STAGE_LABELS = {
+  concept_extraction: 'Concept Extraction',
+  concept_merging:    'Concept Merging',
+  mcq_generation:     'MCQ Generation',
+};
+
+const STAGE_ICONS = {
+  concept_extraction: '🔍',
+  concept_merging:    '🔀',
+  mcq_generation:     '❓',
+};
+
 // ─────────────────────────────────────────────
 // State
 // ─────────────────────────────────────────────
@@ -265,6 +386,7 @@ let jobsCache = {};
 let selectedFile = null;
 let conceptsCache = {};
 let mcqsCache = {};
+let tokenStatsCache = {};
 let filterDifficulty = '';
 let filterValidated = false;
 
@@ -299,6 +421,21 @@ function statusLabel(s) {
 
 function isActive(status) { return ACTIVE_STATUSES.has(status); }
 
+function fmtNum(n) {
+  if (!n) return '0';
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+  if (n >= 1_000)     return (n / 1_000).toFixed(1) + 'K';
+  return String(n);
+}
+
+function fmtDur(startIso, endIso) {
+  if (!startIso || !endIso) return '—';
+  const ms = new Date(endIso) - new Date(startIso);
+  if (ms < 1000) return ms + 'ms';
+  if (ms < 60000) return (ms / 1000).toFixed(1) + 's';
+  return Math.floor(ms / 60000) + 'm ' + Math.round((ms % 60000) / 1000) + 's';
+}
+
 // ─────────────────────────────────────────────
 // Health check
 // ─────────────────────────────────────────────
@@ -307,12 +444,86 @@ async function checkHealth() {
     const h = await apiFetch('/health');
     const dot = document.getElementById('ollamaDot');
     const lbl = document.getElementById('ollamaLabel');
-    if (h.ollama) { dot.className = 'health-dot ok'; lbl.textContent = 'Ollama ready'; }
-    else           { dot.className = 'health-dot warn'; lbl.textContent = 'Ollama offline'; }
+    const name = h.llm_backend || 'LLM';
+    if (h.llm ?? h.ollama) {
+      dot.className = 'health-dot ok';
+      lbl.textContent = `${name} ready`;
+    } else {
+      dot.className = 'health-dot warn';
+      lbl.textContent = `${name} offline`;
+    }
   } catch {
     document.getElementById('ollamaDot').className = 'health-dot warn';
     document.getElementById('ollamaLabel').textContent = 'Server error';
   }
+}
+
+// ─────────────────────────────────────────────
+// Rate limits
+// ─────────────────────────────────────────────
+function _barClass(pct) {
+  if (pct >= 90) return 'danger';
+  if (pct >= 65) return 'warn';
+  return '';
+}
+
+function renderRateLimits(rl) {
+  const panel = document.getElementById('rateLimitsPanel');
+  if (!rl || !rl.rpm_limit) { panel.style.display = 'none'; return; }
+  panel.style.display = '';
+
+  const rpmPct = Math.min(100, (rl.rpm_used / rl.rpm_limit) * 100);
+  const rpdPct = Math.min(100, (rl.rpd_used / rl.rpd_limit) * 100);
+
+  document.getElementById('rpmText').textContent = `${rl.rpm_used} / ${rl.rpm_limit}`;
+  const rpmBar = document.getElementById('rpmBar');
+  rpmBar.style.width = `${rpmPct}%`;
+  rpmBar.className = `rl-fill ${_barClass(rpmPct)}`;
+
+  document.getElementById('rpdText').textContent = `${rl.rpd_used} / ${rl.rpd_limit}`;
+  const rpdBar = document.getElementById('rpdBar');
+  rpdBar.style.width = `${rpdPct}%`;
+  rpdBar.className = `rl-fill ${_barClass(rpdPct)}`;
+
+  const secs = rl.rpm_reset_seconds ?? 0;
+  document.getElementById('rpmTimer').textContent = secs > 0 ? `${secs}s` : '—';
+
+  const cooldown = document.getElementById('rlCooldown');
+  if (rl.rate_limited && rl.cooldown_seconds > 0) {
+    cooldown.classList.add('active');
+    document.getElementById('rlCooldownSecs').textContent = rl.cooldown_seconds;
+  } else {
+    cooldown.classList.remove('active');
+  }
+
+  const hitBadge = document.getElementById('rlHitBadge');
+  if (rl.hit_count > 0) {
+    hitBadge.style.display = 'inline';
+    hitBadge.textContent = `· ${rl.hit_count} throttle${rl.hit_count > 1 ? 's' : ''}`;
+  } else {
+    hitBadge.style.display = 'none';
+  }
+
+  const qi = document.getElementById('rlQuotaInfo');
+  if (rl.quota_metric || rl.google_limit) {
+    qi.style.display = 'block';
+    const metricName = rl.quota_metric
+      ? rl.quota_metric.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+      : 'Unknown quota';
+    const googleLimitLine = rl.google_limit
+      ? `Google limit: <strong style="color:var(--text)">${rl.google_limit}/min</strong>`
+      : '';
+    qi.innerHTML = `Quota: ${metricName}${googleLimitLine ? '<br>' + googleLimitLine : ''}`;
+  } else {
+    qi.style.display = 'none';
+  }
+}
+
+async function pollRateLimits() {
+  try {
+    const rl = await apiFetch('/rate-limits');
+    renderRateLimits(rl);
+  } catch { /* non-critical */ }
 }
 
 // ─────────────────────────────────────────────
@@ -329,7 +540,10 @@ async function loadJobs() {
     else stopPoll();
     if (selectedJobId) {
       const updated = jobs.find(j => j.job_id === selectedJobId);
-      if (updated) refreshDetailHeader(updated);
+      if (updated) {
+        refreshDetailHeader(updated);
+        switchTab(updated, true);
+      }
     }
   } catch (e) { console.error('loadJobs', e); }
 }
@@ -347,6 +561,7 @@ function renderJobsList(jobs) {
   el.innerHTML = sorted.map(j => {
     const pct = j.progress_pct || 0;
     const fillClass = j.status === 'done' ? 'done' : j.status === 'failed' ? 'failed' : j.status === 'cancelled' ? 'cancelled' : '';
+    const tokStr = j.total_tokens > 0 ? `<span style="font-size:10px;color:var(--muted)">${fmtNum(j.total_tokens)} tok</span>` : '';
     return `
     <div class="job-card ${j.job_id === selectedJobId ? 'active' : ''}" data-id="${j.job_id}">
       <div class="job-name" title="${j.filename}">${j.filename}</div>
@@ -354,6 +569,7 @@ function renderJobsList(jobs) {
         <span class="badge ${j.status}">${statusLabel(j.status)}</span>
         ${j.concept_count ? `<span style="font-size:10px;color:var(--muted)">${j.concept_count} concepts</span>` : ''}
         ${j.mcq_count     ? `<span style="font-size:10px;color:var(--muted)">${j.mcq_count} MCQs</span>` : ''}
+        ${tokStr}
       </div>
       ${isActive(j.status) && j.progress ? `<div class="job-progress-text">${escHtml(j.progress)}</div>` : ''}
       ${isActive(j.status) || j.status === 'done' ? `
@@ -384,6 +600,7 @@ function renderDetail(job) {
     <div class="tabs">
       <div class="tab ${activeTab==='concepts'?'active':''}" data-tab="concepts">Concepts</div>
       <div class="tab ${activeTab==='mcqs'?'active':''}" data-tab="mcqs">MCQs</div>
+      <div class="tab ${activeTab==='tokens'?'active':''}" data-tab="tokens">🔢 Tokens</div>
     </div>
     <div class="tab-content" id="tabContent"></div>
   `;
@@ -399,10 +616,9 @@ function refreshDetailHeader(job) {
 
   const pct = job.progress_pct || 0;
   const active = isActive(job.status);
-  const canRestart = ['failed','cancelled'].includes(job.status);
+  const canRestart = ['failed','cancelled'].includes(job.status) || (job.status === 'done' && !job.mcq_count);
   const fillClass = job.status === 'done' ? 'done' : job.status === 'failed' ? 'failed' : job.status === 'cancelled' ? 'cancelled' : '';
 
-  // Build milestone dots
   const milestoneDots = STAGES.map(s => {
     const reached = pct >= s.pct || job.status === 'done';
     return `<div class="stage-dot" style="left:${s.pct}%">
@@ -410,6 +626,27 @@ function refreshDetailHeader(job) {
       <div class="stage-label-sm ${reached?'reached':''}">${s.label}</div>
     </div>`;
   }).join('');
+
+  // Token summary bar (shown when we have token data)
+  const hasTok = job.total_tokens > 0;
+  const tokBar = hasTok ? `
+    <div class="token-summary-bar">
+      <div class="tsb-item">
+        <div class="tsb-label">Input tokens</div>
+        <div class="tsb-value">${fmtNum(job.total_input_tokens)}</div>
+        <div class="tsb-track"><div class="tsb-fill-in" style="width:${job.total_tokens ? Math.round(job.total_input_tokens/job.total_tokens*100) : 0}%"></div></div>
+      </div>
+      <div class="tsb-item">
+        <div class="tsb-label">Output tokens</div>
+        <div class="tsb-value">${fmtNum(job.total_output_tokens)}</div>
+        <div class="tsb-track"><div class="tsb-fill-out" style="width:${job.total_tokens ? Math.round(job.total_output_tokens/job.total_tokens*100) : 0}%"></div></div>
+      </div>
+      <div class="tsb-item">
+        <div class="tsb-label">Total tokens</div>
+        <div class="tsb-value">${fmtNum(job.total_tokens)}</div>
+        <div class="tsb-track"><div class="tsb-fill-tot" style="width:100%"></div></div>
+      </div>
+    </div>` : '';
 
   header.innerHTML = `
     <div class="detail-top">
@@ -426,6 +663,7 @@ function refreshDetailHeader(job) {
       <div class="stat-chip">MCQs: <strong>${job.mcq_count}</strong></div>
       ${job.error ? `<div class="stat-chip" style="color:var(--red);font-size:11px">${escHtml(job.error)}</div>` : ''}
     </div>
+    ${tokBar}
     <div class="pipeline-progress">
       <div class="progress-track">
         <div class="progress-fill ${fillClass}" style="width:${pct}%"></div>
@@ -455,8 +693,6 @@ function refreshDetailHeader(job) {
     btnRemove.addEventListener('click', () => doRemove(job.job_id, active));
     actions.appendChild(btnRemove);
   }
-
-  if (job.status === 'done') switchTab(job, true);
 }
 
 function switchTab(job, onlyIfEmpty = false) {
@@ -465,7 +701,8 @@ function switchTab(job, onlyIfEmpty = false) {
   document.querySelectorAll('.tab').forEach(t =>
     t.classList.toggle('active', t.dataset.tab === activeTab));
   if (activeTab === 'concepts') renderConceptsTab(job, onlyIfEmpty);
-  else renderMcqsTab(job, onlyIfEmpty);
+  else if (activeTab === 'mcqs') renderMcqsTab(job, onlyIfEmpty);
+  else if (activeTab === 'tokens') renderTokensTab(job, onlyIfEmpty);
 }
 
 // ─────────────────────────────────────────────
@@ -480,9 +717,7 @@ async function doCancel(jobId) {
 }
 
 async function doRemove(jobId, active) {
-  const message = active
-    ? 'Stop this active job and remove its files?'
-    : 'Remove this job and its files?';
+  const message = active ? 'Stop this active job and remove its files?' : 'Remove this job and its files?';
   if (!confirm(message)) return;
   try {
     await apiFetch(`/jobs/${jobId}`, { method: 'DELETE' });
@@ -490,9 +725,10 @@ async function doRemove(jobId, active) {
     selectedJobId = null;
     conceptsCache = {};
     mcqsCache = {};
+    tokenStatsCache = {};
     document.getElementById('mainPanel').innerHTML = `
       <div class="main-placeholder">
-        <span class=”big-icon”>🎓</span>
+        <span class="big-icon">🎓</span>
         <p>Upload a PDF or select a job to get started</p>
       </div>
     `;
@@ -504,6 +740,7 @@ async function doRestart(jobId) {
   try {
     const data = await apiFetch(`/jobs/${jobId}/restart`, { method: 'POST' });
     toast('Job restarted', 'success');
+    delete tokenStatsCache[jobId];
     await loadJobs();
     selectJob(data.job_id);
   } catch(e) { toast(e.message, 'error'); }
@@ -517,7 +754,7 @@ async function renderConceptsTab(job, onlyIfEmpty = false) {
   if (!content) return;
   if (onlyIfEmpty && content.querySelector('.concept-grid')) return;
 
-  const canLoad = ['generating_mcqs','done'].includes(job.status);
+  const canLoad = ['generating_mcqs','done'].includes(job.status) || (job.concept_count || 0) > 0;
   if (!canLoad) {
     content.innerHTML = `<div class="no-data"><span class="spinner"></span>&nbsp; Concepts will appear after the extraction phase.</div>`;
     return;
@@ -587,6 +824,7 @@ async function renderMcqsTab(job, onlyIfEmpty = false) {
 function _renderMcqs(job, mcqs) {
   const content = document.getElementById('tabContent');
   if (!content) return;
+  const emptyMessage = job.mcq_count ? 'No MCQs match the filters.' : 'No MCQs were generated for this job.';
   content.innerHTML = `
     <div class="mcq-toolbar">
       <select id="filterDiff">
@@ -599,7 +837,7 @@ function _renderMcqs(job, mcqs) {
       <button class="export-btn" id="exportBtn">⬇ Export JSON</button>
     </div>
     <div class="mcq-grid">
-      ${mcqs.length ? mcqs.map(m => renderMcqCard(m)).join('') : '<div class="no-data">No MCQs match the filters.</div>'}
+      ${mcqs.length ? mcqs.map(m => renderMcqCard(m)).join('') : `<div class="no-data">${emptyMessage}</div>`}
     </div>
   `;
   document.getElementById('filterDiff').addEventListener('change', e => {
@@ -642,6 +880,278 @@ async function exportMcqs(jobId) {
     URL.revokeObjectURL(url);
     toast('Export downloaded', 'success');
   } catch(e) { toast(e.message, 'error'); }
+}
+
+// ─────────────────────────────────────────────
+// Token Analytics tab
+// ─────────────────────────────────────────────
+async function renderTokensTab(job, onlyIfEmpty = false) {
+  const content = document.getElementById('tabContent');
+  if (!content) return;
+  if (onlyIfEmpty && content.querySelector('.token-page')) return;
+
+  if (job.status === 'pending' || job.status === 'extracting' || job.status === 'embedding') {
+    content.innerHTML = `<div class="no-data"><span class="spinner"></span>&nbsp; Token stats available after concept extraction begins.</div>`;
+    return;
+  }
+
+  content.innerHTML = `<div class="no-data"><span class="spinner"></span>&nbsp; Loading token stats…</div>`;
+
+  try {
+    let stats;
+    if (tokenStatsCache[job.job_id] && job.status === 'done') {
+      stats = tokenStatsCache[job.job_id];
+    } else {
+      stats = await apiFetch(`/jobs/${job.job_id}/token-stats`);
+      if (job.status === 'done') tokenStatsCache[job.job_id] = stats;
+    }
+
+    if (!stats.available) {
+      content.innerHTML = `<div class="no-data">Token stats not yet saved. The pipeline may still be running or this is an older job.</div>`;
+      return;
+    }
+
+    _renderTokenStats(job, stats);
+  } catch(e) {
+    content.innerHTML = `<div class="no-data" style="color:var(--red)">Failed to load token stats: ${e.message}</div>`;
+  }
+}
+
+function _renderTokenStats(job, stats) {
+  const content = document.getElementById('tabContent');
+  if (!content) return;
+
+  const totals = stats.totals || {};
+  const stages = stats.pipeline_stages || {};
+  const chunkTokens = stats.chunk_tokens || [];
+  const totalChunks = stats.total_chunks || 0;
+  const chunksProcessed = stats.chunks_processed || 0;
+
+  // Max tokens across all stages for bar scaling
+  const maxStageTok = Math.max(1, ...Object.values(stages).map(s => s.total_tokens || 0));
+  const maxChunkTok = Math.max(1, ...chunkTokens);
+
+  // ── Overview cards ──
+  const overviewHtml = `
+    <div class="token-overview">
+      <div class="tok-card">
+        <div class="tok-card-label">Total Input Tokens</div>
+        <div class="tok-card-value blue">${fmtNum(totals.total_input_tokens || 0)}</div>
+        <div class="tok-card-sub">${(totals.total_input_tokens||0).toLocaleString()} exact</div>
+      </div>
+      <div class="tok-card">
+        <div class="tok-card-label">Total Output Tokens</div>
+        <div class="tok-card-value cyan">${fmtNum(totals.total_output_tokens || 0)}</div>
+        <div class="tok-card-sub">${(totals.total_output_tokens||0).toLocaleString()} exact</div>
+      </div>
+      <div class="tok-card">
+        <div class="tok-card-label">Total Tokens</div>
+        <div class="tok-card-value accent">${fmtNum(totals.total_tokens || 0)}</div>
+        <div class="tok-card-sub">${(totals.total_tokens||0).toLocaleString()} exact</div>
+      </div>
+      <div class="tok-card">
+        <div class="tok-card-label">LLM Operations</div>
+        <div class="tok-card-value green">${totals.total_operations || 0}</div>
+        <div class="tok-card-sub">across all stages</div>
+      </div>
+      <div class="tok-card">
+        <div class="tok-card-label">Chunks Created</div>
+        <div class="tok-card-value">${totalChunks}</div>
+        <div class="tok-card-sub">${chunksProcessed} processed</div>
+      </div>
+      <div class="tok-card">
+        <div class="tok-card-label">Avg Chunk Tokens</div>
+        <div class="tok-card-value">${Math.round(stats.avg_chunk_tokens || 0)}</div>
+        <div class="tok-card-sub">min ${stats.min_chunk_tokens||0} · max ${stats.max_chunk_tokens||0}</div>
+      </div>
+    </div>`;
+
+  // ── Pipeline stage breakdown ──
+  const stageOrder = ['concept_extraction', 'concept_merging', 'mcq_generation'];
+  const stageRowsHtml = stageOrder.map((key, stepNum) => {
+    const s = stages[key];
+    if (!s) return '';
+    const inPct  = Math.round((s.total_input_tokens  || 0) / maxStageTok * 100);
+    const outPct = Math.round((s.total_output_tokens || 0) / maxStageTok * 100);
+    const totPct = Math.round((s.total_tokens        || 0) / maxStageTok * 100);
+    const dur = fmtDur(s.start_time, s.end_time);
+    const icon = STAGE_ICONS[key] || '⚙';
+    const label = STAGE_LABELS[key] || key;
+    return `
+      <div class="stage-row">
+        <div class="stage-row-top">
+          <div class="stage-name">${icon} ${label}</div>
+          <div class="stage-ops">${s.operations_count} ops · ${s.successful_operations} ok · ${s.failed_operations} fail · ${dur}</div>
+        </div>
+        <div class="stage-bars">
+          <div class="sbar-row">
+            <div class="sbar-lbl">Input</div>
+            <div class="sbar-track"><div class="sbar-fill input" style="width:${inPct}%"></div></div>
+            <div class="sbar-val">${fmtNum(s.total_input_tokens||0)}</div>
+          </div>
+          <div class="sbar-row">
+            <div class="sbar-lbl">Output</div>
+            <div class="sbar-track"><div class="sbar-fill output" style="width:${outPct}%"></div></div>
+            <div class="sbar-val">${fmtNum(s.total_output_tokens||0)}</div>
+          </div>
+          <div class="sbar-row">
+            <div class="sbar-lbl">Total</div>
+            <div class="sbar-track"><div class="sbar-fill total" style="width:${totPct}%"></div></div>
+            <div class="sbar-val">${fmtNum(s.total_tokens||0)}</div>
+          </div>
+        </div>
+        <div class="stage-meta">
+          <div class="stage-meta-item">Exact input: <strong>${(s.total_input_tokens||0).toLocaleString()}</strong></div>
+          <div class="stage-meta-item">Exact output: <strong>${(s.total_output_tokens||0).toLocaleString()}</strong></div>
+          <div class="stage-meta-item">Exact total: <strong>${(s.total_tokens||0).toLocaleString()}</strong></div>
+          <div class="stage-meta-item">Avg per op: <strong>${s.operations_count ? Math.round(s.total_tokens/s.operations_count) : 0}</strong></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  // ── Process flow explanation ──
+  const flowHtml = `
+    <div class="flow-section">
+      <div class="flow-step">
+        <div class="flow-line">
+          <div class="flow-dot active">1</div>
+          <div class="flow-connector"></div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">📄 PDF → Chunks (${totalChunks} chunks)</div>
+          <div class="flow-desc">
+            Text extracted from the PDF, then split into overlapping word-based chunks.
+            Each chunk is sized to fit within the LLM context window.
+            Chunks are stored to <code>chunks.json</code> and embedded into a FAISS index.
+          </div>
+          <div class="flow-tokens">
+            <span class="flow-tok in">Chunk text: ${fmtNum(stats.total_chunk_tokens||0)} tok estimated</span>
+            <span class="flow-tok out">Avg chunk: ${Math.round(stats.avg_chunk_tokens||0)} tok</span>
+          </div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-line">
+          <div class="flow-dot active">2</div>
+          <div class="flow-connector"></div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">🔍 Chunk → Concept Extraction (${stages.concept_extraction ? stages.concept_extraction.operations_count : 0} LLM calls)</div>
+          <div class="flow-desc">
+            Each chunk is sent to the LLM with a concept-extraction prompt.
+            The prompt asks the model to identify key concepts, definitions, and importance levels.
+            Responses are parsed as JSON and raw concepts are accumulated.
+            Results stored in memory; final merged set saved to <code>concepts.json</code>.
+          </div>
+          ${stages.concept_extraction ? `<div class="flow-tokens">
+            <span class="flow-tok in">${fmtNum(stages.concept_extraction.total_input_tokens)} in</span>
+            <span class="flow-tok out">${fmtNum(stages.concept_extraction.total_output_tokens)} out</span>
+            <span class="flow-tok tot">${fmtNum(stages.concept_extraction.total_tokens)} total</span>
+          </div>` : ''}
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-line">
+          <div class="flow-dot active">3</div>
+          <div class="flow-connector"></div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">🔀 Concept Merging (${stages.concept_merging ? stages.concept_merging.operations_count : 0} LLM calls)</div>
+          <div class="flow-desc">
+            Raw concepts are batched and sent to the LLM to deduplicate, merge overlapping concepts,
+            and normalise importance levels. Two-pass merging is used when there are many batches.
+            Final concepts saved to <code>concepts.json</code>.
+          </div>
+          ${stages.concept_merging ? `<div class="flow-tokens">
+            <span class="flow-tok in">${fmtNum(stages.concept_merging.total_input_tokens)} in</span>
+            <span class="flow-tok out">${fmtNum(stages.concept_merging.total_output_tokens)} out</span>
+            <span class="flow-tok tot">${fmtNum(stages.concept_merging.total_tokens)} total</span>
+          </div>` : ''}
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-line">
+          <div class="flow-dot active">4</div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-title">❓ MCQ Generation (${stages.mcq_generation ? stages.mcq_generation.operations_count : 0} LLM calls)</div>
+          <div class="flow-desc">
+            For each concept: (a) FAISS retrieves relevant chunks as context,
+            (b) deep notes are written about the concept, (c) an MCQ is generated,
+            (d) distractors are hardened, (e) the answer is validated.
+            Fast mode combines these into a single prompt. MCQs saved to <code>mcqs.json</code>.
+          </div>
+          ${stages.mcq_generation ? `<div class="flow-tokens">
+            <span class="flow-tok in">${fmtNum(stages.mcq_generation.total_input_tokens)} in</span>
+            <span class="flow-tok out">${fmtNum(stages.mcq_generation.total_output_tokens)} out</span>
+            <span class="flow-tok tot">${fmtNum(stages.mcq_generation.total_tokens)} total</span>
+          </div>` : ''}
+        </div>
+      </div>
+    </div>`;
+
+  // ── Chunk token heatmap + table ──
+  let chunkHtml = '';
+  if (chunkTokens.length > 0) {
+    const cells = chunkTokens.map((t, i) => {
+      const intensity = Math.round((t / maxChunkTok) * 255);
+      const r = Math.round(56 + (intensity / 255) * (56 - 56));
+      const g = Math.round(189 - (intensity / 255) * 140);
+      const b = Math.round(248 - (intensity / 255) * 100);
+      const bg = `rgba(${108 - Math.round(intensity*0.4)},${99 + Math.round(intensity*0.3)},${255 - Math.round(intensity*0.3)},${0.3 + (intensity/255)*0.7})`;
+      return `<div class="chunk-cell" style="background:${bg}" title="Chunk ${i}: ${t} tokens"></div>`;
+    }).join('');
+
+    const tableRows = chunkTokens.slice(0, 200).map((t, i) => {
+      const barPct = Math.round((t / maxChunkTok) * 100);
+      return `<tr>
+        <td>${i}</td>
+        <td>${t.toLocaleString()}</td>
+        <td class="chunk-bar-cell">
+          <div class="chunk-inline-bar"><div class="chunk-inline-fill" style="width:${barPct}%"></div></div>
+        </td>
+        <td style="color:var(--muted);font-size:11px">${t > stats.avg_chunk_tokens * 1.5 ? '🔴 large' : t < stats.avg_chunk_tokens * 0.5 ? '🟡 small' : '🟢 ok'}</td>
+      </tr>`;
+    }).join('');
+
+    chunkHtml = `
+      <div class="chunk-stats-summary">
+        <div class="chunk-stat"><div class="chunk-stat-val">${totalChunks}</div><div class="chunk-stat-lbl">Total chunks</div></div>
+        <div class="chunk-stat"><div class="chunk-stat-val">${(stats.total_chunk_tokens||0).toLocaleString()}</div><div class="chunk-stat-lbl">Total chunk tokens</div></div>
+        <div class="chunk-stat"><div class="chunk-stat-val">${Math.round(stats.avg_chunk_tokens||0)}</div><div class="chunk-stat-lbl">Avg tokens/chunk</div></div>
+        <div class="chunk-stat"><div class="chunk-stat-val">${stats.min_chunk_tokens||0}</div><div class="chunk-stat-lbl">Min tokens</div></div>
+        <div class="chunk-stat"><div class="chunk-stat-val">${stats.max_chunk_tokens||0}</div><div class="chunk-stat-lbl">Max tokens</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Heatmap — each cell = 1 chunk. Darker = more tokens.</div>
+      <div class="chunk-heatmap">${cells}</div>
+      <div class="chunk-table-wrap">
+        <table class="chunk-table">
+          <thead><tr><th>#</th><th>Tokens</th><th style="width:130px">Bar</th><th>Note</th></tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+      ${chunkTokens.length > 200 ? `<div style="font-size:11px;color:var(--muted);margin-top:8px">Showing first 200 of ${chunkTokens.length} chunks.</div>` : ''}`;
+  }
+
+  content.innerHTML = `
+    <div class="token-page">
+      <div>
+        <div class="tok-section-title">Overview</div>
+        ${overviewHtml}
+      </div>
+      <div>
+        <div class="tok-section-title">Pipeline Stage Breakdown</div>
+        <div class="stage-breakdown">${stageRowsHtml || '<div class="no-data">No stage data yet.</div>'}</div>
+      </div>
+      <div>
+        <div class="tok-section-title">Process Flow — How Tokens Are Used</div>
+        ${flowHtml}
+      </div>
+      <div class="chunk-section">
+        <div class="tok-section-title">Chunk Token Analysis</div>
+        ${chunkHtml || '<div class="no-data">No chunk data yet.</div>'}
+      </div>
+    </div>`;
 }
 
 // ─────────────────────────────────────────────
@@ -707,6 +1217,8 @@ function escHtml(s) {
 // ─────────────────────────────────────────────
 checkHealth();
 setInterval(checkHealth, 30000);
+pollRateLimits();
+setInterval(pollRateLimits, 2000);
 loadJobs();
 </script>
 </body>

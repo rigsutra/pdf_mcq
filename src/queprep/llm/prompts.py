@@ -171,6 +171,43 @@ MCQ:
 {mcq}
 """
 
+FAST_MCQ_GENERATION_PROMPT = """\
+You are an expert exam paper setter and strict academic reviewer.
+
+Generate ONE high-quality MCQ from the given concept and source context.
+
+Rules:
+- Test conceptual understanding, not memorization
+- Include tricky/confusing options based on common misconceptions
+- Avoid obvious answers and giveaway wording
+- Exactly 4 options labeled A, B, C, D
+- Exactly one correct answer
+- Validate your own answer before returning
+
+Return STRICT JSON with no markdown fences, no commentary:
+
+{{
+  "question": "",
+  "options": [
+    {{"label": "A", "text": "", "is_correct": false}},
+    {{"label": "B", "text": "", "is_correct": false}},
+    {{"label": "C", "text": "", "is_correct": false}},
+    {{"label": "D", "text": "", "is_correct": false}}
+  ],
+  "explanation": "",
+  "difficulty": "medium",
+  "validated": true,
+  "validation_notes": ""
+}}
+
+The explanation must justify the correct answer and explain why each wrong option is incorrect.
+
+CONCEPT NAME: {concept_name}
+CONCEPT DEFINITION: {concept_definition}
+SOURCE CONTEXT:
+{retrieved_context}
+"""
+
 MULTI_CONTEXT_RETRIEVAL_PROMPT = """\
 You are analyzing multiple text fragments from the same document.
 

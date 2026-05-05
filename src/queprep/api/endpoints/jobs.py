@@ -4,7 +4,7 @@ import logging
 from fastapi import APIRouter, HTTPException, Request
 
 from ...models.api import JobListResponse, JobStatusResponse, UploadResponse
-from ...models.domain import ACTIVE_STATUSES, JobStatus
+from ...models.domain import ACTIVE_STATUSES
 from ...pipeline.orchestrator import run_pipeline
 
 logger = logging.getLogger(__name__)
@@ -22,6 +22,9 @@ def _to_response(job) -> JobStatusResponse:
         concept_count=job.concept_count,
         mcq_count=job.mcq_count,
         error=job.error,
+        total_input_tokens=job.total_input_tokens,
+        total_output_tokens=job.total_output_tokens,
+        total_tokens=job.total_tokens,
     )
 
 

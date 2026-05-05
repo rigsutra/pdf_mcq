@@ -39,6 +39,10 @@ class Job(BaseModel):
     chunk_count: int = 0
     concept_count: int = 0
     mcq_count: int = 0
+    # Token tracking fields
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
+    total_tokens: int = 0
 
 
 class Concept(BaseModel):
